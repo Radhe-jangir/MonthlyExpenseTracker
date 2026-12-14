@@ -21,20 +21,27 @@ def inject_custom_css() -> None:
             background-color: {COLORS['bg_primary']} !important;
             color: {COLORS['text_primary']} !important;
         }}
-        header[data-testid="stHeader"] {{
-            background-color: rgba(0, 0, 0, 0.88) !important;
-            backdrop-filter: blur(6px);
-        }}
-        /* Completely hide Streamlit sidebar */
+        /* Hide Streamlit built-in header, toolbar, menu, decoration, footer & sidebar for full-screen website look */
+        header[data-testid="stHeader"],
+        div[data-testid="stToolbar"],
+        div[data-testid="stDecoration"],
+        #MainMenu,
+        footer,
         section[data-testid="stSidebar"],
         div[data-testid="collapsedControl"],
         button[kind="headerNoPadding"] {{
             display: none !important;
         }}
+        .stMainBlockContainer,
+        div[data-testid="stMainBlockContainer"],
         .block-container {{
-            padding-top: 3.2rem;
-            padding-bottom: 2.2rem;
-            max-width: 1240px;
+            max-width: 100% !important;
+            width: 100% !important;
+            padding-top: 1rem !important;
+            padding-left: 2rem !important;
+            padding-right: 2rem !important;
+            padding-bottom: 2.2rem !important;
+            margin: 0 !important;
         }}
         .sw-header-bar {{
             padding: 0.2rem 0 0.65rem 0;
@@ -260,10 +267,12 @@ def inject_custom_css() -> None:
         }}
 
         @media (max-width: 768px) {{
+            .stMainBlockContainer,
+            div[data-testid="stMainBlockContainer"],
             .block-container {{
-                padding-top: 2.8rem !important;
-                padding-left: 0.75rem !important;
-                padding-right: 0.75rem !important;
+                padding-top: 0.75rem !important;
+                padding-left: 0.85rem !important;
+                padding-right: 0.85rem !important;
                 padding-bottom: 5.5rem !important;
             }}
             .st-key-desktop_top_nav {{
