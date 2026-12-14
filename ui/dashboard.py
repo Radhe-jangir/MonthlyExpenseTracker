@@ -201,6 +201,8 @@ def render_dashboard(db: SpendWiseDB, selected_month: str) -> None:
             fig_cat.update_traces(
                 textposition="inside",
                 textinfo="percent+label",
+                insidetextfont=dict(color="#FFFFFF", size=11),
+                outsidetextfont=dict(color="#FFFFFF", size=11),
                 hovertemplate="<b>%{label}</b><br>Spent: ₹%{value:,.2f}<br>Share: %{percent}<extra></extra>",
             )
             apply_plotly_theme(fig_cat, height=340)

@@ -56,12 +56,16 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     top_month_select.set_value(newest_month_code).run()
     assert not at.exception
 
-    # 5. Navigate through all 6 modules using the top navigation bar
+    # 5. Navigate through all 6 modules using both desktop top navbar and mobile bottom navbar
     pages = ["Dashboard", "Transactions", "Budgets", "Analytics", "Reports", "Savings Goals"]
     for page_name in pages:
         top_btn = [b for b in at.button if b.key == f"topnav_{page_name}"][0]
         top_btn.click().run()
-        assert not at.exception, f"UI exception on page {page_name}: {at.exception}"
+        assert not at.exception, f"UI exception on desktop nav {page_name}: {at.exception}"
+
+        mob_btn = [b for b in at.button if b.key == f"mobnav_{page_name}"][0]
+        mob_btn.click().run()
+        assert not at.exception, f"UI exception on mobile bottom nav {page_name}: {at.exception}"
 
     # 6. Verify Transactions Add, Update, and Delete buttons
     [b for b in at.button if b.key == "topnav_Transactions"][0].click().run()

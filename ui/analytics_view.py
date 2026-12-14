@@ -141,6 +141,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
             line_color=COLORS["chart_amber"],
             annotation_text=f"Avg: {format_inr(averages['avg_monthly_expense'])}",
             annotation_position="top right",
+            annotation_font_color="#FFFFFF",
         )
         fig_spend.update_layout(xaxis_title="Month", yaxis_title="Expenses (₹)")
         apply_plotly_theme(fig_spend, height=340)
@@ -201,6 +202,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
             fig_cat.update_traces(
                 texttemplate="%{text:.1f}%",
                 textposition="outside",
+                textfont=dict(color="#FFFFFF", size=11),
                 hovertemplate="<b>%{y}</b><br>Spent: ₹%{x:,.2f}<extra></extra>",
             )
             fig_cat.update_layout(xaxis_title="Amount (₹)", yaxis_title="")
