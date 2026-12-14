@@ -1,8 +1,7 @@
 """
-Module 3: Monthly Category Budgets
-Manages monthly category budget limits, actual spending, remaining balance,
+Module 3: Budgets Page
+Manages monthly category budget allocation, actual spending, remaining budget,
 progress bars, Budget vs Actual chart, 80% warnings, and 100% exceeded alerts.
-All figures are computed dynamically from SQLite transactions and budgets.
 """
 
 from datetime import datetime
@@ -11,9 +10,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from analytics import calculate_budget_utilisation, calculate_expense_by_category
-from config import COLORS
 from database import SpendWiseDB
-from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header, set_flash
+from ui.styles import (
+    apply_plotly_theme,
+    get_active_palette,
+    render_kpi_card,
+    render_page_header,
+    set_flash,
+)
 from utils import ValidationError, format_inr, format_month_label
 
 
@@ -25,8 +29,12 @@ def _previous_month(month_str: str) -> str:
 
 
 def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
-    """Render budget planning and threshold alert monitoring."""
-    render_page_header(f"Budgets — {format_month_label(selected_month)}")
+    """Render budget planning, category allocation, and threshold alert monitoring."""
+    c = get_active_palette()
+    render_page_header(
+        f"Budgets — {format_month_label(selected_month)}",
+        "Set category limits, track real-time spending, and monitor 80% & 100% budget alerts.",
+    )
 
     all_txns = db.get_transactions()
     budgets_df = db.get_budgets(month=selected_month)
@@ -39,7 +47,7 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         else {}
     )
 
-    # Set / Update Budget Form (pre-fills existing budget when category is selected)
+    # Create / Update Budget Form
     with st.expander("Create or Update Category Budget", expanded=budgets_df.empty):
         sel_col, info_col = st.columns([2, 2])
         with sel_col:
@@ -81,7 +89,6 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
                 except ValidationError as exc:
                     st.error(str(exc))
 
-        # Optional convenience: Copy budgets from previous month
         prev_month = _previous_month(selected_month)
         prev_budgets = db.get_budgets(month=prev_month)
         if not prev_budgets.empty:
@@ -99,8 +106,8 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
             <div class="sw-empty-card">
                 <div class="sw-empty-title">No Budgets Set for {html.escape(format_month_label(selected_month))}</div>
                 <div class="sw-empty-desc">
-                    Create a category budget above to track actual spending, remaining balance,
-                    and automatic <b>80% Warning</b> / <b>100% Exceeded</b> alerts.
+                    Create your first category budget above to monitor spending progress
+                    and receive automatic 80% warning and 100% exceeded alerts.
                 </div>
             </div>
             """,
@@ -108,15 +115,15 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         )
         return
 
-    # Top Alert Banners
+    # Warning Banners
     exceeded = util_df[util_df["status"] == "EXCEEDED"]
     warnings = util_df[util_df["status"] == "WARNING"]
     if not exceeded.empty:
         cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.1f}%)" for _, r in exceeded.iterrows())
-        st.error(f"100%+ Budget Exceeded Warning: {cats}")
+        st.error(f"Budget Exceeded (100%+): {cats}")
     if not warnings.empty:
         cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.1f}%)" for _, r in warnings.iterrows())
-        st.warning(f"80%+ Budget Warning: {cats}")
+        st.warning(f"Approaching Budget Limit (80%+): {cats}")
 
     # KPI Summary Row
     total_budget = float(util_df["budget_amount"].sum())
@@ -126,25 +133,27 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        render_kpi_card("Total Budgeted", format_inr(total_budget), f"{len(util_df)} category limit(s)", "#FFFFFF")
+        render_kpi_card("Total Monthly Budget", format_inr(total_budget), f"{len(util_df)} category limit(s)", c["accent_primary"], "🎯")
     with k2:
-        render_kpi_card("Actual Spending", format_inr(total_actual), "Live from SQLite expenses", "#A3A3A3")
+        render_kpi_card("Total Amount Spent", format_inr(total_actual), "Live from SQLite expenses", c["danger"], "💸")
     with k3:
-        render_kpi_card("Remaining Budget", format_inr(total_remaining), "Across budgeted categories", "#FFFFFF")
+        rem_accent = c["success"] if total_remaining >= 0 else c["danger"]
+        render_kpi_card("Remaining Budget", format_inr(total_remaining), "Across budgeted categories", rem_accent, "🏦")
     with k4:
-        render_kpi_card("Percentage Utilised", f"{overall_pct:.1f}%", "Actual spent / total budget", "#A3A3A3")
+        pct_accent = c["danger"] if overall_pct >= 100 else c["warning"] if overall_pct >= 80 else c["accent_secondary"]
+        render_kpi_card("Percentage Utilised", f"{overall_pct:.1f}%", "Actual spent / total budget", pct_accent, "📊")
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
-    # Budget vs Actual Visual Comparison Chart
-    st.subheader("Budget vs Actual Spending")
+    # Category-wise Budget Allocation Chart
+    st.subheader("Category-Wise Budget vs Actual Spending")
     fig_bva = go.Figure(
         data=[
             go.Bar(
                 name="Budget Limit",
                 x=util_df["category"],
                 y=util_df["budget_amount"],
-                marker_color=COLORS["accent_blue"],
+                marker_color=c["accent_secondary"],
                 hovertemplate="<b>%{x}</b><br>Budget: ₹%{y:,.2f}<extra></extra>",
             ),
             go.Bar(
@@ -152,7 +161,7 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
                 x=util_df["category"],
                 y=util_df["actual_spent"],
                 marker_color=[
-                    COLORS["danger"] if s == "EXCEEDED" else COLORS["warning"] if s == "WARNING" else COLORS["chart_expense"]
+                    c["danger"] if s == "EXCEEDED" else c["warning"] if s == "WARNING" else c["accent_primary"]
                     for s in util_df["status"]
                 ],
                 hovertemplate="<b>%{x}</b><br>Actual: ₹%{y:,.2f}<extra></extra>",
@@ -160,10 +169,10 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         ]
     )
     fig_bva.update_layout(barmode="group", xaxis_title="Category", yaxis_title="Amount (₹)")
-    apply_plotly_theme(fig_bva, height=300)
+    apply_plotly_theme(fig_bva, height=310)
     st.plotly_chart(fig_bva, use_container_width=True)
 
-    # Category Cards with Progress Bars & Threshold Badges
+    # Category Cards with Progress Bars & Edit/Delete Controls
     st.subheader("Category Budget Breakdown")
     for _, row in util_df.iterrows():
         status = row["status"]
@@ -173,15 +182,15 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         if status == "EXCEEDED":
             badge_cls = "sw-badge-danger"
             badge_text = "EXCEEDED (100%+)"
-            bar_color = COLORS["danger"]
+            bar_color = c["danger"]
         elif status == "WARNING":
             badge_cls = "sw-badge-warn"
             badge_text = "WARNING (80%+)"
-            bar_color = COLORS["warning"]
+            bar_color = c["warning"]
         else:
             badge_cls = "sw-badge-ok"
             badge_text = "ON TRACK"
-            bar_color = COLORS["success"]
+            bar_color = c["success"]
 
         rem_val = float(row["remaining_budget"])
         rem_label = (
@@ -190,44 +199,61 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
             else f"Overspent: -{format_inr(abs(rem_val))}"
         )
 
-        col_card, col_del = st.columns([6, 1])
+        col_card, col_actions = st.columns([4.5, 1.5])
         with col_card:
             st.markdown(
                 f"""
                 <div class="sw-panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
-                        <span style="font-weight:600; font-size:1rem; color:{COLORS['text_primary']};">
+                        <span style="font-weight:600; font-size:1rem; color:{c['text_primary']};">
                             {html.escape(str(row['category']))}
                         </span>
                         <span class="sw-badge {badge_cls}">{badge_text} &bull; {pct:.1f}% Utilised</span>
                     </div>
-                    <div style="background-color:#000000; border-radius:999px; height:9px; overflow:hidden; margin-bottom:0.55rem;">
+                    <div style="background-color:{c['bg_primary']}; border-radius:999px; height:9px; overflow:hidden; margin-bottom:0.55rem;">
                         <div style="width:{bar_pct:.1f}%; background-color:{bar_color}; height:100%; border-radius:999px;"></div>
                     </div>
-                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; font-size:0.84rem; color:{COLORS['text_secondary']};">
-                        <span>Budget: <b style="color:{COLORS['text_primary']};">{format_inr(row['budget_amount'])}</b></span>
-                        <span>Actual Spending: <b style="color:{COLORS['text_primary']};">{format_inr(row['actual_spent'])}</b></span>
-                        <span><b style="color:{COLORS['text_primary']};">{html.escape(rem_label)}</b></span>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; font-size:0.84rem; color:{c['text_secondary']};">
+                        <span>Budget: <b style="color:{c['text_primary']};">{format_inr(row['budget_amount'])}</b></span>
+                        <span>Spent: <b style="color:{c['text_primary']};">{format_inr(row['actual_spent'])}</b></span>
+                        <span><b style="color:{c['text_primary']};">{html.escape(rem_label)}</b></span>
                     </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-        with col_del:
-            st.markdown("<div style='height: 1.6rem;'></div>", unsafe_allow_html=True)
-            if st.button("Remove", key=f"del_budget_{int(row['id'])}", use_container_width=True):
-                with st.spinner("Removing budget..."):
-                    db.delete_budget(int(row["id"]))
-                set_flash(f"Removed budget for {row['category']}.", icon="🗑️")
-                st.rerun()
+        with col_actions:
+            with st.expander("Edit / Delete", expanded=False):
+                with st.form(f"inline_edit_budget_{int(row['id'])}"):
+                    edited_limit = st.number_input(
+                        "Limit (₹)",
+                        min_value=0.0,
+                        value=float(row["budget_amount"]),
+                        step=250.0,
+                        format="%.2f",
+                        key=f"edit_bud_amt_{int(row['id'])}",
+                    )
+                    e_save, e_del = st.columns(2)
+                    with e_save:
+                        if st.form_submit_button("Save", use_container_width=True):
+                            try:
+                                with st.spinner("Updating budget..."):
+                                    db.upsert_budget(selected_month, str(row["category"]), edited_limit)
+                                set_flash(f"Updated {row['category']} budget to {format_inr(edited_limit)}.")
+                                st.rerun()
+                            except ValidationError as exc:
+                                st.error(str(exc))
+                    with e_del:
+                        if st.form_submit_button("Delete", use_container_width=True):
+                            with st.spinner("Removing budget..."):
+                                db.delete_budget(int(row["id"]))
+                            set_flash(f"Removed budget for {row['category']}.", icon="🗑️")
+                            st.rerun()
 
-    # Unbudgeted Expenses Hint (if any category has spending without a budget)
     cat_expenses = calculate_expense_by_category(all_txns, month=selected_month)
     if not cat_expenses.empty:
         budgeted_set = set(util_df["category"].tolist())
         unbudgeted = cat_expenses[~cat_expenses["category"].isin(budgeted_set)]
         if not unbudgeted.empty:
-            summary = ", ".join(
-                f"{r['category']} ({format_inr(r['total_amount'])})" for _, r in unbudgeted.iterrows()
-            )
+            summary = ", ".join(f"{r['category']} ({format_inr(r['total_amount'])})" for _, r in unbudgeted.iterrows())
             st.info(f"Unbudgeted expense categories in {selected_month}: {summary}")

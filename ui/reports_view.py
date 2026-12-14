@@ -1,7 +1,7 @@
 """
-Module 5: Reports & Exports
-Provides downloadable CSV exports (monthly or full ledger) and
-formatted monthly PDF financial statements using ReportLab.
+Module 5: Reports Page
+Provides monthly financial summary, category-wise breakdown, monthly comparisons,
+and functional CSV & ReportLab PDF exports from actual SQLite data.
 """
 
 import streamlit as st
@@ -10,17 +10,22 @@ from analytics import (
     calculate_budget_utilisation,
     calculate_expense_by_category,
     calculate_monthly_kpis,
+    calculate_monthly_trends,
     filter_transactions_by_month,
 )
 from database import SpendWiseDB
 from reports import generate_monthly_pdf_bytes
-from ui.styles import render_page_header
+from ui.styles import get_active_palette, render_kpi_card, render_page_header
 from utils import dataframe_to_csv_bytes, format_inr, format_month_label
 
 
 def render_reports(db: SpendWiseDB, selected_month: str) -> None:
-    """Render CSV and PDF report download center."""
-    render_page_header(f"Reports — {format_month_label(selected_month)}")
+    """Render monthly financial summary, comparisons, and CSV/PDF export center."""
+    c = get_active_palette()
+    render_page_header(
+        f"Reports — {format_month_label(selected_month)}",
+        "Review monthly statements, category breakdowns, comparisons, and download CSV or PDF reports.",
+    )
 
     all_txns = db.get_transactions()
     budgets_df = db.get_budgets(month=selected_month)
@@ -28,11 +33,41 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
     kpis = calculate_monthly_kpis(all_txns, selected_month)
     cat_df = calculate_expense_by_category(all_txns, month=selected_month)
     util_df = calculate_budget_utilisation(all_txns, budgets_df, month=selected_month)
+    trends_df = calculate_monthly_trends(all_txns)
 
-    col_csv, col_pdf = st.columns(2)
+    # Monthly Financial Summary Cards
+    m1, m2, m3, m4 = st.columns(4)
+    with m1:
+        render_kpi_card("Total Income", format_inr(kpis["total_income"]), f"{kpis['income_count']} entry(s)", c["success"], "💰")
+    with m2:
+        render_kpi_card("Total Expenses", format_inr(kpis["total_expenses"]), f"{kpis['expense_count']} entry(s)", c["danger"], "💸")
+    with m3:
+        bal_accent = c["accent_primary"] if kpis["net_balance"] >= 0 else c["danger"]
+        render_kpi_card("Net Savings", format_inr(kpis["net_balance"]), "Income minus expenses", bal_accent, "🏦")
+    with m4:
+        rate_str = f"{kpis['savings_rate']:.1f}%" if kpis["has_income"] else "N/A"
+        render_kpi_card("Savings Rate", rate_str, "Selected month ratio", c["accent_secondary"], "📈")
+
+    st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
+
+    # Export Buttons Row
+    col_pdf, col_csv = st.columns(2)
+
+    with col_pdf:
+        st.subheader("PDF Statement (ReportLab)")
+        with st.spinner("Preparing monthly PDF statement..."):
+            pdf_bytes = generate_monthly_pdf_bytes(all_txns, budgets_df, selected_month)
+        st.download_button(
+            label=f"Download {selected_month} Financial Report (PDF)",
+            data=pdf_bytes,
+            file_name=f"spendwise_report_{selected_month}.pdf",
+            mime="application/pdf",
+            type="primary",
+            use_container_width=True,
+        )
 
     with col_csv:
-        st.subheader("CSV Exports")
+        st.subheader("CSV Data Exports")
         month_csv_bytes = dataframe_to_csv_bytes(month_txns)
         st.download_button(
             label=f"Download {selected_month} Transactions (CSV)",
@@ -66,33 +101,14 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
         if all_txns.empty and util_df.empty:
             st.caption("Add transactions or budgets to enable CSV downloads.")
 
-    with col_pdf:
-        st.subheader("PDF Statement")
-        with st.spinner("Preparing monthly PDF statement..."):
-            pdf_bytes = generate_monthly_pdf_bytes(all_txns, budgets_df, selected_month)
-        st.download_button(
-            label=f"Download {selected_month} Financial Report (PDF)",
-            data=pdf_bytes,
-            file_name=f"spendwise_report_{selected_month}.pdf",
-            mime="application/pdf",
-            type="primary",
-            use_container_width=True,
-        )
-
     st.divider()
-    st.subheader(f"Statement Preview — {format_month_label(selected_month)}")
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Income", format_inr(kpis["total_income"]))
-    m2.metric("Total Expenses", format_inr(kpis["total_expenses"]))
-    m3.metric("Net Balance", format_inr(kpis["net_balance"]))
-    m4.metric("Savings Rate", f"{kpis['savings_rate']:.1f}%" if kpis["has_income"] else "N/A")
-
+    # Category Breakdown + Budget Summary
     p1, p2 = st.columns(2)
     with p1:
-        st.markdown("**Category Summary**")
+        st.subheader("Category-Wise Breakdown")
         if cat_df.empty:
-            st.caption("No expenses for this month.")
+            st.caption("No expenses recorded for this month.")
         else:
             c_disp = cat_df.copy()
             c_disp["total_amount"] = c_disp["total_amount"].apply(format_inr)
@@ -111,7 +127,7 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
             )
 
     with p2:
-        st.markdown("**Budget Utilisation Summary**")
+        st.subheader("Budget Utilisation Summary")
         if util_df.empty:
             st.caption("No budgets set for this month.")
         else:
@@ -132,3 +148,19 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
                 use_container_width=True,
                 hide_index=True,
             )
+
+    # Monthly Comparisons Table
+    st.subheader("Monthly Comparisons")
+    if trends_df.empty:
+        st.caption("Record transactions across months to compare monthly performance.")
+    else:
+        comp_disp = trends_df.sort_values("month", ascending=False).copy()
+        comp_disp["Income"] = comp_disp["income"].apply(format_inr)
+        comp_disp["Expenses"] = comp_disp["expense"].apply(format_inr)
+        comp_disp["Net Savings"] = comp_disp["net_balance"].apply(format_inr)
+        comp_disp["Savings Rate"] = comp_disp["savings_rate"].apply(lambda v: f"{v:.1f}%")
+        st.dataframe(
+            comp_disp[["month", "Income", "Expenses", "Net Savings", "Savings Rate"]].rename(columns={"month": "Month"}),
+            use_container_width=True,
+            hide_index=True,
+        )

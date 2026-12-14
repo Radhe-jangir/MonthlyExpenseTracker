@@ -1,6 +1,7 @@
 """
 SpendWise — Smart Monthly Expense Tracker and Personal Finance Analytics System
-Main Streamlit Entry Point (Desktop Top Navbar + Mobile Fixed Bottom Navbar).
+Main Entry Point: Public Landing Page + Full SaaS Command Center
+(Dark/Light Theme Toggle, Sticky Desktop Top Navbar, Mobile Fixed Bottom Navbar).
 """
 
 from datetime import date
@@ -12,14 +13,21 @@ from ui.analytics_view import render_analytics
 from ui.budgets import render_budgets
 from ui.dashboard import render_dashboard
 from ui.goals_view import render_savings_goals
+from ui.landing import render_landing_page
 from ui.reports_view import render_reports
-from ui.styles import inject_custom_css, set_flash, show_flash_toast
+from ui.styles import (
+    get_active_palette,
+    get_active_theme,
+    inject_custom_css,
+    set_flash,
+    show_flash_toast,
+)
 from ui.transactions import render_transactions
 from utils import current_month_str, format_month_label
 
 
 st.set_page_config(
-    page_title=f"{APP_NAME} | Personal Finance Analytics",
+    page_title=f"{APP_NAME} | Spend Smart. Save Better. Live Better.",
     page_icon="💳",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -48,25 +56,41 @@ def _set_nav_page(page_name: str) -> None:
     st.session_state["nav_page"] = page_name
 
 
+def _go_landing() -> None:
+    st.session_state["view_mode"] = "landing"
+
+
+def _toggle_theme() -> None:
+    curr = get_active_theme()
+    st.session_state["theme_mode"] = "light" if curr == "dark" else "dark"
+
+
 def _sync_month_from_top() -> None:
     st.session_state["active_month"] = st.session_state["top_month_select"]
 
 
-def render_navigation_and_controls(
+def render_app_navigation(
     current_page: str,
     available_months: list[str],
     active_month: str,
     db: SpendWiseDB,
     curr_month: str,
 ) -> str:
-    """Render responsive top navigation (desktop), utility controls, and mobile bottom navbar."""
-    # Desktop Top Navigation Bar (hidden on <=768px via CSS)
+    """Render sticky desktop navbar, theme toggle, demo/clear controls, and mobile bottom navbar."""
+    c = get_active_palette()
+    theme_mode = get_active_theme()
+    theme_btn_label = "☀️ Light" if theme_mode == "dark" else "🌙 Dark"
+
+    # Desktop Sticky Top Navigation Bar (hidden on <=768px via CSS)
     with st.container(key="desktop_top_nav"):
-        nav_cols = st.columns([1.2] + [1.0] * len(NAV_PAGES))
+        nav_cols = st.columns([1.25] + [1.0] * len(NAV_PAGES) + [0.85])
         with nav_cols[0]:
-            st.markdown(
-                f"<div style='font-size:1.2rem; font-weight:700; padding-top:0.35rem; color:#FFFFFF;'>{APP_NAME}</div>",
-                unsafe_allow_html=True,
+            st.button(
+                f"₹ {APP_NAME}",
+                key="nav_brand_home",
+                use_container_width=True,
+                help="Return to Landing Page",
+                on_click=_go_landing,
             )
         for idx, page_name in enumerate(NAV_PAGES, start=1):
             with nav_cols[idx]:
@@ -79,22 +103,27 @@ def render_navigation_and_controls(
                     on_click=_set_nav_page,
                     args=(page_name,),
                 )
+        with nav_cols[-1]:
+            st.button(theme_btn_label, key="app_theme_toggle", use_container_width=True, on_click=_toggle_theme)
 
     # Mobile Top Brand Header (visible on <=768px via CSS)
     with st.container(key="mobile_brand_bar"):
-        st.markdown(
-            f"<div style='display:flex; justify-content:space-between; align-items:center; padding:0.15rem 0 0.35rem 0;'>"
-            f"<span style='font-size:1.25rem; font-weight:700; color:#FFFFFF;'>{APP_NAME}</span>"
-            f"<span style='font-size:0.78rem; color:#A3A3A3;'>INR (₹)</span>"
-            f"</div>",
-            unsafe_allow_html=True,
-        )
+        mb1, mb2, mb3 = st.columns([2, 1, 1])
+        with mb1:
+            st.markdown(
+                f"<div style='font-size:1.15rem; font-weight:700; padding-top:0.25rem; color:{c['text_primary']};'>₹ {APP_NAME}</div>",
+                unsafe_allow_html=True,
+            )
+        with mb2:
+            st.button("Home", key="mob_go_landing", use_container_width=True, on_click=_go_landing)
+        with mb3:
+            st.button(theme_btn_label, key="mob_theme_toggle", use_container_width=True, on_click=_toggle_theme)
 
-    # Compact Utility Row (Month Selector + Load Sample / Clear Data)
+    # Compact Utility Row (Month Selector + Load Sample / Safe Clear Data)
     with st.container(key="utility_bar"):
-        ctrl_spacer, ctrl_month, ctrl_load, ctrl_clear = st.columns([2.4, 1.6, 0.95, 0.95])
+        ctrl_spacer, ctrl_month, ctrl_load, ctrl_clear = st.columns([2.3, 1.6, 0.95, 0.95])
         with ctrl_spacer:
-            st.caption("INR (₹) • Independent Educational Prototype")
+            st.caption("Spend Smart. Save Better. Live Better. • INR (₹)")
         with ctrl_month:
             selected_month = st.selectbox(
                 "Month",
@@ -110,17 +139,32 @@ def render_navigation_and_controls(
                 with st.spinner("Loading sample dataset..."):
                     counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = curr_month
+                st.session_state["confirm_clear"] = False
                 set_flash(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with ctrl_clear:
             if st.button("Clear Data", key="top_clear_data", use_container_width=True):
-                with st.spinner("Clearing data..."):
-                    db.clear_all_data()
-                st.session_state["active_month"] = curr_month
-                set_flash("All records cleared.", icon="🗑️")
+                st.session_state["confirm_clear"] = not st.session_state.get("confirm_clear", False)
                 st.rerun()
 
-    st.markdown("<hr style='margin: 0.3rem 0 0.85rem 0; border-color: #262626;'>", unsafe_allow_html=True)
+    # Safe Clear Data Confirmation Prompt
+    if st.session_state.get("confirm_clear", False):
+        with st.container(border=True):
+            cc1, cc2, cc3 = st.columns([3.2, 1.1, 0.9])
+            with cc1:
+                st.warning("Confirm clearing all transactions, budgets, and savings goals from SQLite?")
+            with cc2:
+                if st.button("Confirm Clear", key="confirm_clear_yes", type="primary", use_container_width=True):
+                    with st.spinner("Clearing database..."):
+                        db.clear_all_data()
+                    st.session_state["active_month"] = curr_month
+                    st.session_state["confirm_clear"] = False
+                    set_flash("All records cleared.", icon="🗑️")
+                    st.rerun()
+            with cc3:
+                if st.button("Cancel", key="confirm_clear_no", use_container_width=True):
+                    st.session_state["confirm_clear"] = False
+                    st.rerun()
 
     # Mobile Fixed Bottom Navigation Bar (YouTube / Instagram style, visible on <=768px via CSS)
     with st.container(key="mobile_bottom_nav"):
@@ -141,12 +185,20 @@ def render_navigation_and_controls(
 
 
 def main() -> None:
-    inject_custom_css()
+    if "theme_mode" not in st.session_state:
+        st.session_state["theme_mode"] = "dark"
+    if "view_mode" not in st.session_state:
+        st.session_state["view_mode"] = "landing"
+    if "nav_page" not in st.session_state or st.session_state["nav_page"] not in NAV_PAGES:
+        st.session_state["nav_page"] = "Dashboard"
+
+    inject_custom_css(get_active_theme())
     show_flash_toast()
     db = SpendWiseDB()
 
-    if "nav_page" not in st.session_state or st.session_state["nav_page"] not in NAV_PAGES:
-        st.session_state["nav_page"] = "Dashboard"
+    if st.session_state["view_mode"] == "landing":
+        render_landing_page(db)
+        return
 
     available_months = db.get_available_months()
     curr_month = current_month_str()
@@ -158,7 +210,7 @@ def main() -> None:
         st.session_state["active_month"] = curr_month
 
     page = st.session_state["nav_page"]
-    selected_month = render_navigation_and_controls(
+    selected_month = render_app_navigation(
         current_page=page,
         available_months=available_months,
         active_month=st.session_state["active_month"],
@@ -167,7 +219,7 @@ def main() -> None:
     )
 
     if page == "Dashboard":
-        render_dashboard(db, selected_month)
+        render_dashboard(db, selected_month, available_months)
     elif page == "Transactions":
         render_transactions(db, selected_month)
     elif page == "Budgets":

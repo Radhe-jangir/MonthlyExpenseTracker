@@ -1,7 +1,8 @@
 """
-Streamlit UI Smoke & Interaction Tests using Streamlit AppTest.
-Verifies all 6 modules, top navigation bar (zero sidebar), buttons, CRUD interactions,
-empty states, and CSV/PDF report download features render and execute without errors.
+Streamlit UI Smoke & End-to-End Interaction Tests using Streamlit AppTest.
+Verifies the Landing Page, Dark/Light theme toggle, personalized Login,
+desktop top navbar, mobile bottom navbar, all 6 modules, CRUD actions,
+safe Clear Data confirmation, empty states, and CSV/PDF exports.
 """
 
 from pathlib import Path
@@ -14,37 +15,47 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 
-def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> None:
-    """Exercise all 6 SpendWise modules, top navbar, buttons, and report downloads in AppTest."""
+def test_streamlit_landing_themes_and_all_modules(tmp_path: Path, monkeypatch) -> None:
+    """Exercise Landing Page, Theme Toggle, Navigation, CRUD, and Downloads in AppTest."""
     import config
 
     test_db_path = tmp_path / "ui_smoke.db"
     monkeypatch.setattr(config, "DB_PATH", test_db_path)
 
-    at = AppTest.from_file(str(ROOT_DIR / "app.py"), default_timeout=20)
+    at = AppTest.from_file(str(ROOT_DIR / "app.py"), default_timeout=25)
     at.run()
     assert not at.exception
-
-    # Ensure sidebar is completely empty/unused
     assert len(at.sidebar) == 0
 
-    # 1. Verify empty state onboarding renders on Dashboard
-    assert any("Welcome to SpendWise" in m.value for m in at.markdown)
+    # 1. Verify Landing Page renders hero headline & toggle Dark -> Light -> Dark
+    assert any("Take Control of Your Money" in m.value for m in at.markdown)
+    [b for b in at.button if b.key == "landing_theme_toggle"][0].click().run()
+    assert not at.exception
+    assert at.session_state["theme_mode"] == "light"
+    [b for b in at.button if b.key == "landing_theme_toggle"][0].click().run()
+    assert not at.exception
+    assert at.session_state["theme_mode"] == "dark"
 
-    # 2. Quick-add first transaction right from the empty Dashboard
+    # 2. Test Landing Login box -> personalized Dashboard greeting
+    [b for b in at.button if b.key == "landing_login_btn"][0].click().run()
+    assert not at.exception
+    [t for t in at.text_input if t.key == "login_name_input"][0].set_value("Radhe")
+    [b for b in at.button if b.label == "Continue to Dashboard"][0].click().run()
+    assert not at.exception
+    assert any("Radhe" in m.value for m in at.markdown)
+
+    # 3. Verify empty Dashboard onboarding & quick-add first transaction
+    assert any("Welcome to Your SpendWise Command Center" in m.value for m in at.markdown)
     at.number_input[0].set_value(1250.0)
     at.text_input[0].set_value("First lunch test")
-    save_btn = [b for b in at.button if b.label == "Save Transaction"][0]
-    save_btn.click().run()
+    [b for b in at.button if b.label == "Save Transaction"][0].click().run()
     assert not at.exception
     assert any("₹1,250.00" in m.value for m in at.markdown)
 
-    # 3. Click 'Load Sample' in top utility bar to populate multi-month fictional dataset
-    load_btn = [b for b in at.button if b.key == "top_load_sample"][0]
-    load_btn.click().run()
+    # 4. Load Sample dataset from top bar & test Month Selector
+    [b for b in at.button if b.key == "top_load_sample"][0].click().run()
     assert not at.exception
 
-    # 4. Verify top bar month selector switches cleanly
     top_month_select = [s for s in at.selectbox if s.key == "top_month_select"][0]
     assert len(top_month_select.options) >= 3
     prev_month_code = top_month_select.options[-1].split("(")[-1].rstrip(")")
@@ -52,25 +63,30 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     assert not at.exception
 
     newest_month_code = top_month_select.options[0].split("(")[-1].rstrip(")")
-    top_month_select = [s for s in at.selectbox if s.key == "top_month_select"][0]
-    top_month_select.set_value(newest_month_code).run()
+    [s for s in at.selectbox if s.key == "top_month_select"][0].set_value(newest_month_code).run()
     assert not at.exception
 
-    # 5. Navigate through all 6 modules using both desktop top navbar and mobile bottom navbar
+    # 5. Toggle theme inside App workspace
+    [b for b in at.button if b.key == "app_theme_toggle"][0].click().run()
+    assert not at.exception
+    assert at.session_state["theme_mode"] == "light"
+    [b for b in at.button if b.key == "app_theme_toggle"][0].click().run()
+    assert not at.exception
+    assert at.session_state["theme_mode"] == "dark"
+
+    # 6. Navigate all 6 modules via Desktop Top Navbar and Mobile Bottom Navbar
     pages = ["Dashboard", "Transactions", "Budgets", "Analytics", "Reports", "Savings Goals"]
     for page_name in pages:
-        top_btn = [b for b in at.button if b.key == f"topnav_{page_name}"][0]
-        top_btn.click().run()
+        [b for b in at.button if b.key == f"topnav_{page_name}"][0].click().run()
         assert not at.exception, f"UI exception on desktop nav {page_name}: {at.exception}"
 
-        mob_btn = [b for b in at.button if b.key == f"mobnav_{page_name}"][0]
-        mob_btn.click().run()
-        assert not at.exception, f"UI exception on mobile bottom nav {page_name}: {at.exception}"
+        [b for b in at.button if b.key == f"mobnav_{page_name}"][0].click().run()
+        assert not at.exception, f"UI exception on mobile nav {page_name}: {at.exception}"
 
-    # 6. Verify Transactions Add, Update, and Delete buttons
+    # 7. Transactions CRUD (Add, Update, Delete)
     [b for b in at.button if b.key == "topnav_Transactions"][0].click().run()
     at.number_input[0].set_value(750.0)
-    at.text_input[0].set_value("UI CRUD Coffee")
+    at.text_input[1].set_value("UI CRUD Coffee")
     [b for b in at.button if b.label == "Save Transaction"][0].click().run()
     assert not at.exception
 
@@ -79,40 +95,42 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     [b for b in at.button if b.label == "Delete Transaction"][0].click().run()
     assert not at.exception
 
-    # 7. Verify Budgets Create/Update button
+    # 8. Budgets Create/Update
     [b for b in at.button if b.key == "topnav_Budgets"][0].click().run()
     at.number_input[0].set_value(4200.0)
     [b for b in at.button if b.label in ("Create Budget", "Update Budget")][0].click().run()
     assert not at.exception
     assert any("₹4,200.00" in m.value for m in at.markdown)
 
-    # 8. Verify Reports download buttons (3 CSV + 1 PDF) and ensure Save PDF copy button is removed
+    # 9. Reports PDF & CSV downloads
     [b for b in at.button if b.key == "topnav_Reports"][0].click().run()
     assert not at.exception
     download_btns = at.get("download_button")
-    assert len(download_btns) == 4  # 3 CSV + 1 PDF
+    assert len(download_btns) == 4
     for db_btn in download_btns:
         assert not db_btn.disabled, f"Download button should be enabled: {db_btn.label}"
-    assert not any(b.label == "Save PDF Copy to report/generated/" for b in at.button)
 
-    # 9. Verify Savings Goals Update button
+    # 10. Savings Goals Update
     [b for b in at.button if b.key == "topnav_Savings Goals"][0].click().run()
     [b for b in at.button if b.label == "Update"][0].click().run()
     assert not at.exception
 
-    # 10. Clear Data from top bar and verify empty states across Reports, Dashboard, and Analytics
-    clear_btn = [b for b in at.button if b.key == "top_clear_data"][0]
-    clear_btn.click().run()
+    # 11. Safe Clear Data Confirmation (Cancel then Confirm)
+    [b for b in at.button if b.key == "top_clear_data"][0].click().run()
+    assert not at.exception
+    [b for b in at.button if b.key == "confirm_clear_no"][0].click().run()
     assert not at.exception
 
-    [b for b in at.button if b.key == "topnav_Reports"][0].click().run()
+    [b for b in at.button if b.key == "top_clear_data"][0].click().run()
+    [b for b in at.button if b.key == "confirm_clear_yes"][0].click().run()
     assert not at.exception
+
+    # Verify empty states across Reports, Dashboard, Analytics, Budgets, Goals
+    [b for b in at.button if b.key == "topnav_Reports"][0].click().run()
     empty_downloads = at.get("download_button")
     assert sum(1 for d in empty_downloads if d.disabled) == 3
-    assert not empty_downloads[-1].disabled
+    assert not empty_downloads[0].disabled  # PDF download remains enabled
 
-    [b for b in at.button if b.key == "topnav_Dashboard"][0].click().run()
-    assert not at.exception
-    assert any("Welcome to SpendWise" in m.value for m in at.markdown)
-    [b for b in at.button if b.key == "topnav_Analytics"][0].click().run()
-    assert not at.exception
+    for p in ("Dashboard", "Analytics", "Budgets", "Savings Goals"):
+        [b for b in at.button if b.key == f"topnav_{p}"][0].click().run()
+        assert not at.exception
