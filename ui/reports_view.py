@@ -21,10 +21,7 @@ from utils import dataframe_to_csv_bytes, format_inr, format_month_label
 
 def render_reports(db: SpendWiseDB, selected_month: str) -> None:
     """Render CSV and PDF report download center."""
-    render_page_header(
-        f"Financial Reports — {format_month_label(selected_month)}",
-        "Generate and download structured CSV datasets and monthly PDF financial statements.",
-    )
+    render_page_header(f"Reports — {format_month_label(selected_month)}")
 
     all_txns = db.get_transactions()
     budgets_df = db.get_budgets(month=selected_month)
@@ -36,8 +33,7 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
     col_csv, col_pdf = st.columns(2)
 
     with col_csv:
-        st.subheader("CSV Data Export")
-        st.write("Export structured UTF-8 CSV files compatible with Excel, Google Sheets, and Pandas.")
+        st.subheader("CSV Exports")
         month_csv_bytes = dataframe_to_csv_bytes(month_txns)
         st.download_button(
             label=f"Download {selected_month} Transactions (CSV)",
@@ -72,11 +68,7 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
             st.caption("Add transactions or budgets to enable CSV downloads.")
 
     with col_pdf:
-        st.subheader("Monthly PDF Report (ReportLab)")
-        st.write(
-            "Download a formatted A4 statement containing selected month, income & expenses, "
-            "net balance, savings rate, category summary, and budget utilisation."
-        )
+        st.subheader("PDF Statement")
         pdf_bytes = generate_monthly_pdf_bytes(all_txns, budgets_df, selected_month)
         st.download_button(
             label=f"Download {selected_month} Financial Report (PDF)",

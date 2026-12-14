@@ -17,10 +17,7 @@ from utils import ValidationError, format_inr
 
 def render_savings_goals(db: SpendWiseDB) -> None:
     """Render savings goals management and progress tracking."""
-    render_page_header(
-        "Savings Goals",
-        "Plan financial milestones with target amounts, deadlines, and live progress tracking.",
-    )
+    render_page_header("Savings Goals")
 
     with st.expander("Create New Savings Goal", expanded=False):
         with st.form("add_goal_form", clear_on_submit=True):

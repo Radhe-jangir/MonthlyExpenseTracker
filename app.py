@@ -6,7 +6,7 @@ Main Streamlit Entry Point.
 from datetime import date
 import streamlit as st
 
-from config import APP_DISCLAIMER, APP_NAME, APP_TAGLINE
+from config import APP_NAME
 from database import SpendWiseDB
 from ui.analytics_view import render_analytics
 from ui.budgets import render_budgets
@@ -50,7 +50,6 @@ def main() -> None:
     # Sidebar Navigation & Controls
     with st.sidebar:
         st.markdown(f"## {APP_NAME}")
-        st.caption(APP_TAGLINE)
         st.divider()
 
         page = st.radio(
@@ -63,13 +62,14 @@ def main() -> None:
                 "Reports",
                 "Savings Goals",
             ],
+            label_visibility="collapsed",
             key="nav_page",
         )
 
         st.divider()
 
         selected_month = st.selectbox(
-            "Reporting Month",
+            "Month",
             options=available_months,
             index=available_months.index(st.session_state["active_month"]),
             format_func=lambda m: f"{format_month_label(m)} ({m})",
@@ -78,29 +78,22 @@ def main() -> None:
         )
 
         st.divider()
-        st.markdown("**Demonstration Dataset**")
-        st.caption("Load clearly labelled fictional INR data for testing/viva, or clear to enter your own.")
+        st.caption("Demo Data (Fictional)")
 
         col_s1, col_s2 = st.columns(2)
         with col_s1:
-            if st.button("Load Sample", use_container_width=True, help="Loads 3 months of fictional demonstration data"):
-                counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
+            if st.button("Load Sample", use_container_width=True):
+                db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = curr_month
-                st.success(f"Loaded {counts['transactions']} fictional txns.")
                 st.rerun()
         with col_s2:
-            if st.button("Clear Data", use_container_width=True, help="Clears all transactions, budgets, and goals"):
+            if st.button("Clear Data", use_container_width=True):
                 db.clear_all_data()
                 st.session_state["active_month"] = curr_month
-                st.info("Database cleared.")
                 st.rerun()
 
         st.divider()
-        st.caption("Currency: INR (₹) — Record your own amounts.")
-        st.caption("Independent BCA Academic Prototype")
-
-    # Subtle top disclaimer bar
-    st.markdown(f"<div class='sw-disclaimer'>{APP_DISCLAIMER}</div>", unsafe_allow_html=True)
+        st.caption("INR (₹) • Educational Prototype")
 
     # Route to selected module
     if page == "Dashboard":

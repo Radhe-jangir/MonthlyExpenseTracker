@@ -26,10 +26,7 @@ def _previous_month(month_str: str) -> str:
 
 def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
     """Render budget planning and threshold alert monitoring."""
-    render_page_header(
-        f"Budget Planner — {format_month_label(selected_month)}",
-        "Create and update monthly category budgets with live actual spending, remaining balance, and 80% / 100% alerts.",
-    )
+    render_page_header(f"Budgets — {format_month_label(selected_month)}")
 
     all_txns = db.get_transactions()
     budgets_df = db.get_budgets(month=selected_month)

@@ -15,10 +15,7 @@ from utils import ValidationError, format_inr
 
 def render_transactions(db: SpendWiseDB, selected_month: str) -> None:
     """Render transaction CRUD, search, filter, and sort interface."""
-    render_page_header(
-        "Transactions Ledger",
-        "Add, edit, delete, search, filter, and sort your income and expense records.",
-    )
+    render_page_header("Transactions")
 
     tab_add, tab_manage = st.tabs(["Add Transaction", "Search, Edit & Delete"])
 

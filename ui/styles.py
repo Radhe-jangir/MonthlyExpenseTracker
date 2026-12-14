@@ -18,33 +18,35 @@ def inject_custom_css() -> None:
             background-color: {COLORS['bg_primary']};
             color: {COLORS['text_primary']};
         }}
+        header[data-testid="stHeader"] {{
+            background-color: rgba(11, 17, 32, 0.85);
+            backdrop-filter: blur(6px);
+        }}
         section[data-testid="stSidebar"] {{
             background-color: {COLORS['bg_secondary']};
             border-right: 1px solid {COLORS['border']};
         }}
         .block-container {{
-            padding-top: 1.5rem;
-            padding-bottom: 2.5rem;
-            max-width: 1280px;
+            padding-top: 3.4rem;
+            padding-bottom: 2rem;
+            max-width: 1240px;
         }}
         .sw-header-bar {{
-            background-color: {COLORS['bg_card']};
-            border: 1px solid {COLORS['border']};
-            border-radius: 12px;
-            padding: 1.15rem 1.4rem;
-            margin-bottom: 1.25rem;
+            padding: 0.25rem 0 0.75rem 0;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid {COLORS['border']};
         }}
         .sw-title {{
-            font-size: 1.55rem;
+            font-size: 1.45rem;
             font-weight: 700;
             color: {COLORS['text_primary']};
             margin: 0;
             letter-spacing: -0.02em;
         }}
         .sw-subtitle {{
-            font-size: 0.9rem;
+            font-size: 0.84rem;
             color: {COLORS['text_secondary']};
-            margin-top: 0.25rem;
+            margin-top: 0.15rem;
         }}
         .sw-kpi-card {{
             background-color: {COLORS['bg_card']};
@@ -158,15 +160,15 @@ def inject_custom_css() -> None:
     )
 
 
-def render_page_header(title: str, subtitle: str) -> None:
-    """Render a consistent header block across modules."""
+def render_page_header(title: str, subtitle: str = "") -> None:
+    """Render a clean, minimal page header."""
     safe_title = html.escape(title)
-    safe_sub = html.escape(subtitle)
+    sub_html = f'<div class="sw-subtitle">{html.escape(subtitle)}</div>' if subtitle else ""
     st.markdown(
         f"""
         <div class="sw-header-bar">
             <div class="sw-title">{safe_title}</div>
-            <div class="sw-subtitle">{safe_sub}</div>
+            {sub_html}
         </div>
         """,
         unsafe_allow_html=True,

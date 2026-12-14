@@ -35,26 +35,11 @@ def _default_prev_month(month_str: str) -> str:
 
 def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
     """Render detailed multi-month and category-wise analytics from actual SQLite data."""
-    render_page_header(
-        "Personal Finance Analytics",
-        "Monthly spending trends, category-wise breakdown, income vs expenses, averages, and month-to-month comparison.",
-    )
+    render_page_header(f"Analytics — {format_month_label(selected_month)}")
 
     all_txns = db.get_transactions()
     if all_txns.empty:
-        st.markdown(
-            """
-            <div class="sw-empty-card">
-                <div class="sw-empty-title">No Transaction Data to Analyze Yet</div>
-                <div class="sw-empty-desc">
-                    Add your own transactions in the <b>Transactions</b> module or click
-                    <b>Load Sample</b> in the sidebar to view spending trends, averages,
-                    and month-to-month comparisons.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.info("No transactions yet. Add records or click Load Sample in the sidebar.")
         return
 
     trends_df = calculate_monthly_trends(all_txns)

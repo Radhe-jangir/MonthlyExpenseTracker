@@ -18,7 +18,6 @@ from analytics import (
     calculate_monthly_kpis,
     calculate_monthly_trends,
     filter_transactions_by_month,
-    get_highest_spending_category,
 )
 from config import COLORS, PAYMENT_METHODS, TRANSACTION_TYPES
 from database import SpendWiseDB
@@ -102,18 +101,15 @@ def render_dashboard(
     # Top Header + Inline Month Selector
     hdr_col, month_col = st.columns([3.2, 1.3])
     with hdr_col:
-        render_page_header(
-            f"Financial Dashboard — {format_month_label(selected_month)}",
-            "Live monthly overview powered by SQLite: income, expenses, balance, savings rate, and spending charts.",
-        )
+        render_page_header(f"Dashboard — {format_month_label(selected_month)}")
     with month_col:
-        st.markdown("<div style='height: 0.45rem;'></div>", unsafe_allow_html=True)
         st.selectbox(
-            "Select Month",
+            "Month",
             options=available_months,
             index=available_months.index(selected_month) if selected_month in available_months else 0,
             format_func=lambda m: f"{format_month_label(m)} ({m})",
             key="dashboard_month_select",
+            label_visibility="collapsed",
             on_change=_sync_month_from_dashboard,
         )
 
@@ -130,11 +126,9 @@ def render_dashboard(
         st.markdown(
             """
             <div class="sw-empty-card">
-                <div class="sw-empty-title">Welcome to SpendWise — Your Personal Finance Workspace</div>
+                <div class="sw-empty-title">Welcome to SpendWise</div>
                 <div class="sw-empty-desc">
-                    Your SQLite ledger is currently empty. Start by logging your first income or expense below,
-                    or load our clearly labelled <b>fictional demonstration dataset</b> to explore charts,
-                    budget alerts, and PDF reports right away.
+                    No transactions yet. Add your first entry below or load the sample dataset.
                 </div>
             </div>
             """,
@@ -143,32 +137,31 @@ def render_dashboard(
 
         act1, act2 = st.columns(2)
         with act1:
-            if st.button("Load Fictional Demo Dataset (3 Months)", type="primary", use_container_width=True):
+            if st.button("Load Sample Dataset", type="primary", use_container_width=True):
                 counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = current_month_str()
-                st.success(f"Loaded {counts['transactions']} fictional sample transactions.")
+                st.success(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with act2:
             st.button(
-                "Open Full Transactions Ledger",
+                "Open Transactions",
                 use_container_width=True,
                 on_click=_go_to_page,
                 args=("Transactions",),
             )
 
-        with st.expander("Quick Add Your First Transaction", expanded=True):
+        with st.expander("Quick Add Transaction", expanded=True):
             _render_quick_add_form(db, selected_month, key_prefix="empty_quick")
 
-        # Still show clean ₹0.00 KPI cards so metrics are always transparent
         k1, k2, k3, k4 = st.columns(4)
         with k1:
-            render_kpi_card("Monthly Income", format_inr(0.0), "0 entries in SQLite", COLORS["success"])
+            render_kpi_card("Monthly Income", format_inr(0.0), "0 entries", COLORS["success"])
         with k2:
-            render_kpi_card("Monthly Expenses", format_inr(0.0), "0 entries in SQLite", COLORS["accent_primary"])
+            render_kpi_card("Monthly Expenses", format_inr(0.0), "0 entries", COLORS["accent_primary"])
         with k3:
-            render_kpi_card("Net Balance", format_inr(0.0), "Income minus expenses", COLORS["accent_blue"])
+            render_kpi_card("Net Balance", format_inr(0.0), "Surplus / deficit", COLORS["accent_blue"])
         with k4:
-            render_kpi_card("Savings Rate", "0.0%", "No income recorded yet", COLORS["accent_secondary"])
+            render_kpi_card("Savings Rate", "0.0%", "No income", COLORS["accent_secondary"])
         return
 
     # ------------------------------------------------------------------
@@ -222,39 +215,12 @@ def render_dashboard(
             COLORS["accent_secondary"],
         )
 
-    st.markdown("<div style='height: 0.9rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
 
-    # Quick Insight Strip + Quick Log Expander
-    top_cat = get_highest_spending_category(all_txns, month=selected_month)
-    if not month_txns.empty:
-        if top_cat:
-            insight_msg = (
-                f"<b>{html.escape(format_month_label(selected_month))} Snapshot:</b> "
-                f"Top spending category is <b>{html.escape(top_cat['category'])}</b> "
-                f"({format_inr(top_cat['total_amount'])}, {top_cat['share_pct']:.1f}% of monthly expenses). "
-                f"Net balance stands at <b>{format_inr(kpis['net_balance'])}</b>."
-            )
-        else:
-            insight_msg = (
-                f"<b>{html.escape(format_month_label(selected_month))} Snapshot:</b> "
-                f"Total income recorded is <b>{format_inr(kpis['total_income'])}</b> with no expenses logged yet."
-            )
-        st.markdown(f"<div class='sw-insight-bar'>{insight_msg}</div>", unsafe_allow_html=True)
-    else:
-        st.markdown(
-            f"""
-            <div class="sw-empty-card">
-                <div class="sw-empty-title">No Transactions in {html.escape(format_month_label(selected_month))}</div>
-                <div class="sw-empty-desc">
-                    You have records in other months, but nothing logged for <b>{html.escape(selected_month)}</b> yet.
-                    Use Quick Log below to record an entry for this month or switch months above.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    if month_txns.empty:
+        st.info(f"No transactions in {format_month_label(selected_month)}. Log one below or switch months.")
 
-    with st.expander("Quick Log Income or Expense", expanded=month_txns.empty):
+    with st.expander("Quick Add Transaction", expanded=month_txns.empty):
         _render_quick_add_form(db, selected_month, key_prefix="dash_quick")
 
     # Budget Alerts Banner (if any budgets >= 80%)
@@ -282,17 +248,7 @@ def render_dashboard(
         st.subheader("Category-Wise Expenses")
         cat_df = calculate_expense_by_category(all_txns, month=selected_month)
         if cat_df.empty:
-            st.markdown(
-                f"""
-                <div class="sw-empty-card" style="padding: 2.2rem 1rem;">
-                    <div class="sw-empty-title">No Expense Data for {html.escape(selected_month)}</div>
-                    <div class="sw-empty-desc">
-                        Log an expense entry to view your category breakdown chart. Income entries are excluded.
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            st.caption(f"No expenses in {selected_month}.")
         else:
             palette = [
                 "#6366F1",
