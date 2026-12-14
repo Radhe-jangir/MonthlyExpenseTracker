@@ -12,7 +12,6 @@ from analytics import (
     calculate_monthly_kpis,
     filter_transactions_by_month,
 )
-import config
 from database import SpendWiseDB
 from reports import generate_monthly_pdf_bytes
 from ui.styles import render_page_header
@@ -78,11 +77,6 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
             type="primary",
             use_container_width=True,
         )
-        if st.button("Save PDF Copy to report/generated/", use_container_width=True):
-            config.REPORT_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-            out_path = config.REPORT_OUTPUT_DIR / f"spendwise_report_{selected_month}.pdf"
-            out_path.write_bytes(pdf_bytes)
-            st.success(f"Saved PDF to `{out_path}`")
 
     st.divider()
     st.subheader(f"Statement Preview — {format_month_label(selected_month)}")

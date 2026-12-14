@@ -26,8 +26,44 @@ st.set_page_config(
 )
 
 
+NAV_PAGES = [
+    "Dashboard",
+    "Transactions",
+    "Budgets",
+    "Analytics",
+    "Reports",
+    "Savings Goals",
+]
+
+
 def _sync_month_from_sidebar() -> None:
     st.session_state["active_month"] = st.session_state["sidebar_month_select"]
+
+
+def _set_nav_page(page_name: str) -> None:
+    st.session_state["nav_page"] = page_name
+
+
+def render_top_navbar(current_page: str) -> None:
+    """Render a clean horizontal top navigation bar."""
+    cols = st.columns([1.15] + [1.0] * len(NAV_PAGES))
+    with cols[0]:
+        st.markdown(
+            "<div style='font-size:1.15rem; font-weight:700; padding-top:0.35rem; color:#F1F5F9;'>SpendWise</div>",
+            unsafe_allow_html=True,
+        )
+    for idx, page_name in enumerate(NAV_PAGES, start=1):
+        with cols[idx]:
+            btn_type = "primary" if current_page == page_name else "secondary"
+            st.button(
+                page_name,
+                key=f"topnav_{page_name}",
+                type=btn_type,
+                use_container_width=True,
+                on_click=_set_nav_page,
+                args=(page_name,),
+            )
+    st.markdown("<hr style='margin: 0.45rem 0 0.9rem 0; border-color: #24324B;'>", unsafe_allow_html=True)
 
 
 def main() -> None:
@@ -54,14 +90,7 @@ def main() -> None:
 
         page = st.radio(
             "Navigation",
-            options=[
-                "Dashboard",
-                "Transactions",
-                "Budgets",
-                "Analytics",
-                "Reports",
-                "Savings Goals",
-            ],
+            options=NAV_PAGES,
             label_visibility="collapsed",
             key="nav_page",
         )
@@ -94,6 +123,9 @@ def main() -> None:
 
         st.divider()
         st.caption("INR (₹) • Educational Prototype")
+
+    # Top Horizontal Navigation Bar
+    render_top_navbar(page)
 
     # Route to selected module
     if page == "Dashboard":

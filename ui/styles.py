@@ -36,6 +36,19 @@ def inject_custom_css() -> None:
             margin-bottom: 0.75rem;
             border-bottom: 1px solid {COLORS['border']};
         }}
+        div[data-testid="stHorizontalBlock"] button[kind="secondary"] {{
+            background-color: {COLORS['bg_card']};
+            border: 1px solid {COLORS['border']};
+            color: {COLORS['text_secondary']};
+            border-radius: 8px;
+        }}
+        div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover {{
+            border-color: {COLORS['accent_primary']};
+            color: {COLORS['text_primary']};
+        }}
+        div[data-testid="stHorizontalBlock"] button[kind="primary"] {{
+            border-radius: 8px;
+        }}
         .sw-title {{
             font-size: 1.45rem;
             font-weight: 700;

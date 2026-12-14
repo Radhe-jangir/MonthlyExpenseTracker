@@ -19,9 +19,7 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     import config
 
     test_db_path = tmp_path / "ui_smoke.db"
-    test_report_dir = tmp_path / "generated_reports"
     monkeypatch.setattr(config, "DB_PATH", test_db_path)
-    monkeypatch.setattr(config, "REPORT_OUTPUT_DIR", test_report_dir)
 
     at = AppTest.from_file(str(ROOT_DIR / "app.py"), default_timeout=20)
     at.run()
@@ -56,11 +54,13 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     dash_month_select.set_value(newest_month_code).run()
     assert not at.exception
 
-    # 5. Navigate through all 6 modules
+    # 5. Navigate through all 6 modules using the top navigation bar
     pages = ["Dashboard", "Transactions", "Budgets", "Analytics", "Reports", "Savings Goals"]
     for page_name in pages:
-        at.sidebar.radio[0].set_value(page_name).run()
+        top_btn = [b for b in at.button if b.key == f"topnav_{page_name}"][0]
+        top_btn.click().run()
         assert not at.exception, f"UI exception on page {page_name}: {at.exception}"
+        assert at.sidebar.radio[0].value == page_name
 
     # 6. Verify Transactions Add, Update, and Delete buttons
     at.sidebar.radio[0].set_value("Transactions").run()
@@ -82,20 +82,14 @@ def test_streamlit_all_pages_and_buttons_work(tmp_path: Path, monkeypatch) -> No
     assert not at.exception
     assert any("₹4,200.00" in m.value for m in at.markdown)
 
-    # 8. Verify Reports download buttons and Save PDF button
+    # 8. Verify Reports download buttons (3 CSV + 1 PDF) and ensure Save PDF copy button is removed
     at.sidebar.radio[0].set_value("Reports").run()
     assert not at.exception
     download_btns = at.get("download_button")
     assert len(download_btns) == 4  # 3 CSV + 1 PDF
     for db_btn in download_btns:
         assert not db_btn.disabled, f"Download button should be enabled: {db_btn.label}"
-
-    save_pdf_btn = [b for b in at.button if b.label == "Save PDF Copy to report/generated/"][0]
-    save_pdf_btn.click().run()
-    assert not at.exception
-    saved_pdfs = list(test_report_dir.glob("*.pdf"))
-    assert len(saved_pdfs) == 1
-    assert saved_pdfs[0].read_bytes().startswith(b"%PDF-")
+    assert not any(b.label == "Save PDF Copy to report/generated/" for b in at.button)
 
     # 9. Verify Savings Goals Update button
     at.sidebar.radio[0].set_value("Savings Goals").run()
