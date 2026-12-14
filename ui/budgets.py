@@ -124,15 +124,13 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        render_kpi_card("Total Budgeted", format_inr(total_budget), f"{len(util_df)} category limit(s)", COLORS["accent_primary"])
+        render_kpi_card("Total Budgeted", format_inr(total_budget), f"{len(util_df)} category limit(s)", "#FFFFFF")
     with k2:
-        render_kpi_card("Actual Spending", format_inr(total_actual), "Live from SQLite expenses", COLORS["accent_secondary"])
+        render_kpi_card("Actual Spending", format_inr(total_actual), "Live from SQLite expenses", "#A3A3A3")
     with k3:
-        rem_color = COLORS["success"] if total_remaining >= 0 else COLORS["danger"]
-        render_kpi_card("Remaining Budget", format_inr(total_remaining), "Across budgeted categories", rem_color)
+        render_kpi_card("Remaining Budget", format_inr(total_remaining), "Across budgeted categories", "#FFFFFF")
     with k4:
-        pct_color = COLORS["danger"] if overall_pct >= 100 else COLORS["warning"] if overall_pct >= 80 else COLORS["accent_blue"]
-        render_kpi_card("Percentage Utilised", f"{overall_pct:.1f}%", "Actual spent / total budget", pct_color)
+        render_kpi_card("Percentage Utilised", f"{overall_pct:.1f}%", "Actual spent / total budget", "#A3A3A3")
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
@@ -152,7 +150,7 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
                 x=util_df["category"],
                 y=util_df["actual_spent"],
                 marker_color=[
-                    COLORS["danger"] if s == "EXCEEDED" else COLORS["warning"] if s == "WARNING" else COLORS["accent_primary"]
+                    COLORS["danger"] if s == "EXCEEDED" else COLORS["warning"] if s == "WARNING" else COLORS["chart_expense"]
                     for s in util_df["status"]
                 ],
                 hovertemplate="<b>%{x}</b><br>Actual: ₹%{y:,.2f}<extra></extra>",
@@ -201,7 +199,7 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
                         </span>
                         <span class="sw-badge {badge_cls}">{badge_text} &bull; {pct:.1f}% Utilised</span>
                     </div>
-                    <div style="background-color:#0B1120; border-radius:999px; height:9px; overflow:hidden; margin-bottom:0.55rem;">
+                    <div style="background-color:#000000; border-radius:999px; height:9px; overflow:hidden; margin-bottom:0.55rem;">
                         <div style="width:{bar_pct:.1f}%; background-color:{bar_color}; height:100%; border-radius:999px;"></div>
                     </div>
                     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; font-size:0.84rem; color:{COLORS['text_secondary']};">

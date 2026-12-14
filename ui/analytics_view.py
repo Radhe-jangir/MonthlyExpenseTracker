@@ -20,7 +20,7 @@ from analytics import (
     filter_transactions_by_month,
     get_highest_spending_category,
 )
-from config import COLORS
+from config import CHART_PALETTE, COLORS
 from database import SpendWiseDB
 from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header
 from utils import format_inr, format_month_label
@@ -39,7 +39,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
 
     all_txns = db.get_transactions()
     if all_txns.empty:
-        st.info("No transactions yet. Add records or click Load Sample in the sidebar.")
+        st.info("No transactions yet. Add records or click Load Sample in the top bar.")
         return
 
     trends_df = calculate_monthly_trends(all_txns)
@@ -76,14 +76,14 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 "Highest Spending Category",
                 top_cat["category"],
                 f"{format_inr(top_cat['total_amount'])} ({top_cat['share_pct']:.1f}% of month expenses)",
-                COLORS["accent_secondary"],
+                "#FFFFFF",
             )
         else:
             render_kpi_card(
                 "Highest Spending Category",
                 "None",
                 f"No expenses in {selected_month}",
-                COLORS["accent_secondary"],
+                "#FFFFFF",
             )
 
     with c2:
@@ -91,7 +91,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
             "Average Monthly Expense",
             format_inr(averages["avg_monthly_expense"]),
             f"Avg txn: {format_inr(averages['avg_transaction_expense'])} ({averages['months_count']} mo)",
-            COLORS["accent_blue"],
+            "#A3A3A3",
         )
 
     with c3:
@@ -102,7 +102,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
             "MoM Expense Change",
             f"{'+' if exp_diff > 0 else ''}{format_inr(exp_diff)}",
             f"Delta{pct_text}",
-            COLORS["warning"] if exp_diff > 0 else COLORS["success"],
+            "#FFFFFF",
         )
 
     with c4:
@@ -113,7 +113,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
             "MoM Income Change",
             f"{'+' if inc_diff > 0 else ''}{format_inr(inc_diff)}",
             f"Delta{pct_text}",
-            COLORS["success"] if inc_diff >= 0 else COLORS["danger"],
+            "#A3A3A3",
         )
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
@@ -130,15 +130,15 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 mode="lines+markers",
                 name="Monthly Expense",
                 fill="tozeroy",
-                line=dict(color=COLORS["accent_primary"], width=3),
-                fillcolor="rgba(99, 102, 241, 0.16)",
+                line=dict(color=COLORS["chart_expense"], width=3),
+                fillcolor="rgba(59, 130, 246, 0.16)",
                 hovertemplate="Month: %{x}<br>Spent: ₹%{y:,.2f}<extra></extra>",
             )
         )
         fig_spend.add_hline(
             y=averages["avg_monthly_expense"],
             line_dash="dash",
-            line_color=COLORS["accent_blue"],
+            line_color=COLORS["chart_amber"],
             annotation_text=f"Avg: {format_inr(averages['avg_monthly_expense'])}",
             annotation_position="top right",
         )
@@ -154,7 +154,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 x=trends_df["month"],
                 y=trends_df["income"],
                 name="Income",
-                marker_color=COLORS["success"],
+                marker_color=COLORS["chart_income"],
                 hovertemplate="Month: %{x}<br>Income: ₹%{y:,.2f}<extra></extra>",
             )
         )
@@ -163,7 +163,7 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 x=trends_df["month"],
                 y=trends_df["expense"],
                 name="Expenses",
-                marker_color=COLORS["accent_primary"],
+                marker_color=COLORS["chart_expense"],
                 hovertemplate="Month: %{x}<br>Expenses: ₹%{y:,.2f}<extra></extra>",
             )
         )
@@ -194,8 +194,10 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 y="category",
                 orientation="h",
                 text="share_pct",
-                color_discrete_sequence=[COLORS["accent_primary"]],
+                color="category",
+                color_discrete_sequence=CHART_PALETTE,
             )
+            fig_cat.update_layout(showlegend=False)
             fig_cat.update_traces(
                 texttemplate="%{text:.1f}%",
                 textposition="outside",
@@ -216,14 +218,14 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                         name=selected_month,
                         x=cat_comparison_df["category"],
                         y=cat_comparison_df["current_amount"],
-                        marker_color=COLORS["accent_secondary"],
+                        marker_color=COLORS["chart_violet"],
                         hovertemplate=f"<b>%{{x}}</b><br>{selected_month}: ₹%{{y:,.2f}}<extra></extra>",
                     ),
                     go.Bar(
                         name=compare_month,
                         x=cat_comparison_df["category"],
                         y=cat_comparison_df["previous_amount"],
-                        marker_color="#475569",
+                        marker_color=COLORS["accent_blue"],
                         hovertemplate=f"<b>%{{x}}</b><br>{compare_month}: ₹%{{y:,.2f}}<extra></extra>",
                     ),
                 ]
@@ -247,8 +249,8 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                     mode="lines+markers",
                     name="Cumulative Spend",
                     fill="tozeroy",
-                    line=dict(color=COLORS["accent_secondary"], width=2.5),
-                    fillcolor="rgba(139, 92, 246, 0.16)",
+                    line=dict(color=COLORS["chart_violet"], width=2.5),
+                    fillcolor="rgba(139, 92, 246, 0.18)",
                     hovertemplate="Date: %{x}<br>Cumulative: ₹%{y:,.2f}<extra></extra>",
                 )
             )
@@ -272,8 +274,10 @@ def render_analytics(db: SpendWiseDB, selected_month: str) -> None:
                 pm_df,
                 x="payment_method",
                 y="amount",
-                color_discrete_sequence=[COLORS["accent_blue"]],
+                color="payment_method",
+                color_discrete_sequence=CHART_PALETTE,
             )
+            fig_pm.update_layout(showlegend=False)
             fig_pm.update_traces(hovertemplate="<b>%{x}</b><br>Spent: ₹%{y:,.2f}<extra></extra>")
             fig_pm.update_layout(xaxis_title="Payment Method", yaxis_title="Amount (₹)")
             apply_plotly_theme(fig_pm, height=320)

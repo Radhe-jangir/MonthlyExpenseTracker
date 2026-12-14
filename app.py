@@ -1,6 +1,6 @@
 """
 SpendWise — Smart Monthly Expense Tracker and Personal Finance Analytics System
-Main Streamlit Entry Point.
+Main Streamlit Entry Point (Top Navigation Bar, Zero Sidebar).
 """
 
 from datetime import date
@@ -22,9 +22,8 @@ st.set_page_config(
     page_title=f"{APP_NAME} | Personal Finance Analytics",
     page_icon="💳",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
-
 
 NAV_PAGES = [
     "Dashboard",
@@ -36,24 +35,30 @@ NAV_PAGES = [
 ]
 
 
-def _sync_month_from_sidebar() -> None:
-    st.session_state["active_month"] = st.session_state["sidebar_month_select"]
-
-
 def _set_nav_page(page_name: str) -> None:
     st.session_state["nav_page"] = page_name
 
 
-def render_top_navbar(current_page: str) -> None:
-    """Render a clean horizontal top navigation bar."""
-    cols = st.columns([1.15] + [1.0] * len(NAV_PAGES))
-    with cols[0]:
+def _sync_month_from_top() -> None:
+    st.session_state["active_month"] = st.session_state["top_month_select"]
+
+
+def render_top_navbar(
+    current_page: str,
+    available_months: list[str],
+    active_month: str,
+    db: SpendWiseDB,
+    curr_month: str,
+) -> str:
+    """Render clean horizontal top navigation bar and month/demo controls."""
+    nav_cols = st.columns([1.2] + [1.0] * len(NAV_PAGES))
+    with nav_cols[0]:
         st.markdown(
-            "<div style='font-size:1.15rem; font-weight:700; padding-top:0.35rem; color:#F1F5F9;'>SpendWise</div>",
+            f"<div style='font-size:1.2rem; font-weight:700; padding-top:0.35rem; color:#FFFFFF;'>{APP_NAME}</div>",
             unsafe_allow_html=True,
         )
     for idx, page_name in enumerate(NAV_PAGES, start=1):
-        with cols[idx]:
+        with nav_cols[idx]:
             btn_type = "primary" if current_page == page_name else "secondary"
             st.button(
                 page_name,
@@ -63,17 +68,43 @@ def render_top_navbar(current_page: str) -> None:
                 on_click=_set_nav_page,
                 args=(page_name,),
             )
-    st.markdown("<hr style='margin: 0.45rem 0 0.9rem 0; border-color: #24324B;'>", unsafe_allow_html=True)
+
+    # Compact utility row: Month selector + Demo Sample / Clear Data
+    ctrl_spacer, ctrl_month, ctrl_load, ctrl_clear = st.columns([2.6, 1.5, 0.9, 0.9])
+    with ctrl_spacer:
+        st.caption("INR (₹) • Independent Educational Prototype")
+    with ctrl_month:
+        selected_month = st.selectbox(
+            "Month",
+            options=available_months,
+            index=available_months.index(active_month),
+            format_func=lambda m: f"{format_month_label(m)} ({m})",
+            key="top_month_select",
+            label_visibility="collapsed",
+            on_change=_sync_month_from_top,
+        )
+    with ctrl_load:
+        if st.button("Load Sample", key="top_load_sample", use_container_width=True):
+            db.seed_sample_data(reference_date=date.today(), replace_existing=True)
+            st.session_state["active_month"] = curr_month
+            st.rerun()
+    with ctrl_clear:
+        if st.button("Clear Data", key="top_clear_data", use_container_width=True):
+            db.clear_all_data()
+            st.session_state["active_month"] = curr_month
+            st.rerun()
+
+    st.markdown("<hr style='margin: 0.35rem 0 0.85rem 0; border-color: #262626;'>", unsafe_allow_html=True)
+    return selected_month
 
 
 def main() -> None:
     inject_custom_css()
     db = SpendWiseDB()
 
-    if "nav_page" not in st.session_state:
+    if "nav_page" not in st.session_state or st.session_state["nav_page"] not in NAV_PAGES:
         st.session_state["nav_page"] = "Dashboard"
 
-    # Build available reporting months from SQLite + current month
     available_months = db.get_available_months()
     curr_month = current_month_str()
     if curr_month not in available_months:
@@ -83,53 +114,17 @@ def main() -> None:
     if "active_month" not in st.session_state or st.session_state["active_month"] not in available_months:
         st.session_state["active_month"] = curr_month
 
-    # Sidebar Navigation & Controls
-    with st.sidebar:
-        st.markdown(f"## {APP_NAME}")
-        st.divider()
+    page = st.session_state["nav_page"]
+    selected_month = render_top_navbar(
+        current_page=page,
+        available_months=available_months,
+        active_month=st.session_state["active_month"],
+        db=db,
+        curr_month=curr_month,
+    )
 
-        page = st.radio(
-            "Navigation",
-            options=NAV_PAGES,
-            label_visibility="collapsed",
-            key="nav_page",
-        )
-
-        st.divider()
-
-        selected_month = st.selectbox(
-            "Month",
-            options=available_months,
-            index=available_months.index(st.session_state["active_month"]),
-            format_func=lambda m: f"{format_month_label(m)} ({m})",
-            key="sidebar_month_select",
-            on_change=_sync_month_from_sidebar,
-        )
-
-        st.divider()
-        st.caption("Demo Data (Fictional)")
-
-        col_s1, col_s2 = st.columns(2)
-        with col_s1:
-            if st.button("Load Sample", use_container_width=True):
-                db.seed_sample_data(reference_date=date.today(), replace_existing=True)
-                st.session_state["active_month"] = curr_month
-                st.rerun()
-        with col_s2:
-            if st.button("Clear Data", use_container_width=True):
-                db.clear_all_data()
-                st.session_state["active_month"] = curr_month
-                st.rerun()
-
-        st.divider()
-        st.caption("INR (₹) • Educational Prototype")
-
-    # Top Horizontal Navigation Bar
-    render_top_navbar(page)
-
-    # Route to selected module
     if page == "Dashboard":
-        render_dashboard(db, selected_month, available_months)
+        render_dashboard(db, selected_month)
     elif page == "Transactions":
         render_transactions(db, selected_month)
     elif page == "Budgets":

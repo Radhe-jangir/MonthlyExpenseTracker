@@ -62,7 +62,7 @@ def render_savings_goals(db: SpendWiseDB) -> None:
             bar_color = COLORS["danger"]
         else:
             badge_cls = "sw-badge-warn" if days_left <= 30 else "sw-badge-ok"
-            bar_color = COLORS["accent_primary"]
+            bar_color = COLORS["chart_expense"]
 
         days_label = (
             "Goal reached"
@@ -83,7 +83,7 @@ def render_savings_goals(db: SpendWiseDB) -> None:
                         </span>
                         <span class="sw-badge {badge_cls}">{html.escape(status)} &bull; {pct:.1f}%</span>
                     </div>
-                    <div style="background-color:#0B1120; border-radius:999px; height:10px; overflow:hidden; margin-bottom:0.5rem;">
+                    <div style="background-color:#000000; border-radius:999px; height:10px; overflow:hidden; margin-bottom:0.5rem;">
                         <div style="width:{min(pct, 100.0):.1f}%; background-color:{bar_color}; height:100%; border-radius:999px;"></div>
                     </div>
                     <div style="display:flex; justify-content:space-between; font-size:0.84rem; color:{COLORS['text_secondary']};">

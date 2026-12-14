@@ -1,6 +1,6 @@
 """
-Dark Fintech Design System for SpendWise.
-Provides restrained deep-navy styling, clean KPI cards, and consistent Plotly theming.
+Black & White Minimalist Design System for SpendWise.
+Monochrome UI chrome (#000000 / #FFFFFF) paired with crisp vivid Plotly chart theming.
 """
 
 import html
@@ -10,7 +10,7 @@ from config import COLORS
 
 
 def inject_custom_css() -> None:
-    """Inject clean dark fintech CSS tokens and component styles."""
+    """Inject clean black-and-white UI styles and hide the sidebar completely."""
     st.markdown(
         f"""
         <style>
@@ -19,35 +19,49 @@ def inject_custom_css() -> None:
             color: {COLORS['text_primary']};
         }}
         header[data-testid="stHeader"] {{
-            background-color: rgba(11, 17, 32, 0.85);
+            background-color: rgba(0, 0, 0, 0.85);
             backdrop-filter: blur(6px);
         }}
-        section[data-testid="stSidebar"] {{
-            background-color: {COLORS['bg_secondary']};
-            border-right: 1px solid {COLORS['border']};
+        section[data-testid="stSidebar"],
+        div[data-testid="collapsedControl"],
+        button[kind="headerNoPadding"] {{
+            display: none !important;
         }}
         .block-container {{
-            padding-top: 3.4rem;
-            padding-bottom: 2rem;
+            padding-top: 3.3rem;
+            padding-bottom: 2.2rem;
             max-width: 1240px;
         }}
         .sw-header-bar {{
-            padding: 0.25rem 0 0.75rem 0;
-            margin-bottom: 0.75rem;
+            padding: 0.2rem 0 0.7rem 0;
+            margin-bottom: 0.8rem;
             border-bottom: 1px solid {COLORS['border']};
         }}
-        div[data-testid="stHorizontalBlock"] button[kind="secondary"] {{
-            background-color: {COLORS['bg_card']};
-            border: 1px solid {COLORS['border']};
-            color: {COLORS['text_secondary']};
-            border-radius: 8px;
+        /* Primary buttons: Crisp White fill with Black text */
+        button[kind="primary"],
+        div[data-testid="stFormSubmitButton"] button[kind="primary"],
+        div[data-testid="stDownloadButton"] button[kind="primary"] {{
+            background-color: #FFFFFF !important;
+            color: #000000 !important;
+            border: 1px solid #FFFFFF !important;
+            font-weight: 600 !important;
+            border-radius: 8px !important;
         }}
-        div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover {{
-            border-color: {COLORS['accent_primary']};
-            color: {COLORS['text_primary']};
+        button[kind="primary"]:hover {{
+            background-color: #E5E5E5 !important;
+            border-color: #E5E5E5 !important;
+            color: #000000 !important;
         }}
-        div[data-testid="stHorizontalBlock"] button[kind="primary"] {{
-            border-radius: 8px;
+        /* Secondary buttons: Pure Black/Charcoal surface with subtle border */
+        button[kind="secondary"] {{
+            background-color: {COLORS['bg_card']} !important;
+            border: 1px solid {COLORS['border']} !important;
+            color: {COLORS['text_secondary']} !important;
+            border-radius: 8px !important;
+        }}
+        button[kind="secondary"]:hover {{
+            border-color: #FFFFFF !important;
+            color: #FFFFFF !important;
         }}
         .sw-title {{
             font-size: 1.45rem;
@@ -64,15 +78,15 @@ def inject_custom_css() -> None:
         .sw-kpi-card {{
             background-color: {COLORS['bg_card']};
             border: 1px solid {COLORS['border']};
-            border-radius: 12px;
+            border-radius: 10px;
             padding: 1rem 1.15rem;
             height: 100%;
         }}
         .sw-kpi-label {{
-            font-size: 0.78rem;
+            font-size: 0.75rem;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
             color: {COLORS['text_secondary']};
             margin-bottom: 0.35rem;
         }}
@@ -83,13 +97,13 @@ def inject_custom_css() -> None:
             line-height: 1.2;
         }}
         .sw-kpi-sub {{
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             margin-top: 0.35rem;
             color: {COLORS['text_secondary']};
         }}
         .sw-accent-bar {{
-            height: 3px;
-            width: 36px;
+            height: 2px;
+            width: 28px;
             border-radius: 2px;
             margin-bottom: 0.65rem;
         }}
@@ -119,48 +133,30 @@ def inject_custom_css() -> None:
         .sw-panel {{
             background-color: {COLORS['bg_card']};
             border: 1px solid {COLORS['border']};
-            border-radius: 12px;
+            border-radius: 10px;
             padding: 1rem 1.2rem;
             margin-bottom: 0.9rem;
-        }}
-        .sw-disclaimer {{
-            font-size: 0.78rem;
-            color: {COLORS['text_secondary']};
-            background-color: rgba(99, 102, 241, 0.08);
-            border: 1px solid rgba(99, 102, 241, 0.25);
-            border-radius: 8px;
-            padding: 0.55rem 0.85rem;
-            margin-bottom: 1rem;
         }}
         .sw-empty-card {{
             background-color: {COLORS['bg_card']};
             border: 1px dashed {COLORS['border']};
-            border-radius: 12px;
-            padding: 1.75rem 1.4rem;
+            border-radius: 10px;
+            padding: 1.5rem 1.25rem;
             text-align: center;
             margin-bottom: 1rem;
         }}
         .sw-empty-title {{
-            font-size: 1.15rem;
+            font-size: 1.1rem;
             font-weight: 700;
             color: {COLORS['text_primary']};
-            margin-bottom: 0.4rem;
+            margin-bottom: 0.35rem;
         }}
         .sw-empty-desc {{
-            font-size: 0.9rem;
-            color: {COLORS['text_secondary']};
-            max-width: 620px;
-            margin: 0 auto;
-            line-height: 1.5;
-        }}
-        .sw-insight-bar {{
-            background-color: rgba(56, 189, 248, 0.07);
-            border: 1px solid rgba(56, 189, 248, 0.22);
-            border-radius: 10px;
-            padding: 0.7rem 1rem;
             font-size: 0.88rem;
-            color: {COLORS['text_primary']};
-            margin-bottom: 1rem;
+            color: {COLORS['text_secondary']};
+            max-width: 580px;
+            margin: 0 auto;
+            line-height: 1.45;
         }}
         div[data-testid="stDataFrame"] {{
             border: 1px solid {COLORS['border']};
@@ -188,8 +184,8 @@ def render_page_header(title: str, subtitle: str = "") -> None:
     )
 
 
-def render_kpi_card(label: str, value: str, subtext: str, accent_color: str) -> None:
-    """Render a clean KPI metric card."""
+def render_kpi_card(label: str, value: str, subtext: str, accent_color: str = "#FFFFFF") -> None:
+    """Render a clean monochrome KPI metric card."""
     st.markdown(
         f"""
         <div class="sw-kpi-card">
@@ -204,10 +200,10 @@ def render_kpi_card(label: str, value: str, subtext: str, accent_color: str) -> 
 
 
 def apply_plotly_theme(fig, height: int = 340):
-    """Apply consistent dark navy styling to any Plotly figure."""
+    """Apply clean black plot canvas with high-contrast labels so vivid chart colors stand out."""
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(17,24,39,0.55)",
+        plot_bgcolor="#0A0A0A",
         font=dict(color=COLORS["text_primary"], size=12),
         height=height,
         margin=dict(l=16, r=16, t=36, b=16),
@@ -215,7 +211,7 @@ def apply_plotly_theme(fig, height: int = 340):
             bgcolor="rgba(0,0,0,0)",
             font=dict(color=COLORS["text_secondary"], size=11),
         ),
-        xaxis=dict(gridcolor=COLORS["border"], zerolinecolor=COLORS["border"]),
-        yaxis=dict(gridcolor=COLORS["border"], zerolinecolor=COLORS["border"]),
+        xaxis=dict(gridcolor="#1F1F1F", zerolinecolor="#262626"),
+        yaxis=dict(gridcolor="#1F1F1F", zerolinecolor="#262626"),
     )
     return fig

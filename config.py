@@ -19,21 +19,38 @@ APP_DISCLAIMER = (
 
 CURRENCY_SYMBOL = "₹"
 
-# Design Palette: Deep Navy + Restrained Purple/Blue Accents
+# Design Palette: Clean Black & White UI + Vivid Chart Colors
 COLORS = {
-    "bg_primary": "#0B1120",
-    "bg_secondary": "#111827",
-    "bg_card": "#162033",
-    "border": "#24324B",
-    "text_primary": "#F1F5F9",
-    "text_secondary": "#94A3B8",
-    "accent_primary": "#6366F1",    # Indigo
-    "accent_secondary": "#8B5CF6",  # Restrained Violet
-    "accent_blue": "#38BDF8",       # Subtle Cyan/Blue
+    "bg_primary": "#000000",
+    "bg_secondary": "#0A0A0A",
+    "bg_card": "#111111",
+    "border": "#262626",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A3A3A3",
+    "accent_primary": "#FFFFFF",
+    "accent_secondary": "#D4D4D4",
+    "accent_blue": "#38BDF8",
+    "chart_income": "#10B981",
+    "chart_expense": "#3B82F6",
+    "chart_violet": "#8B5CF6",
+    "chart_amber": "#F59E0B",
+    "chart_rose": "#F43F5E",
     "success": "#10B981",
     "warning": "#F59E0B",
     "danger": "#EF4444",
 }
+
+CHART_PALETTE = [
+    "#3B82F6",  # Blue
+    "#10B981",  # Emerald
+    "#8B5CF6",  # Violet
+    "#F59E0B",  # Amber
+    "#06B6D4",  # Cyan
+    "#F43F5E",  # Rose
+    "#EC4899",  # Pink
+    "#84CC16",  # Lime
+    "#6366F1",  # Indigo
+]
 
 TRANSACTION_TYPES = ("expense", "income")
 
