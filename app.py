@@ -140,6 +140,7 @@ def render_app_navigation(
                     counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = curr_month
                 st.session_state["confirm_clear"] = False
+                st.session_state["dismissed_alerts"] = []
                 set_flash(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with ctrl_clear:
@@ -152,7 +153,10 @@ def render_app_navigation(
         with st.container(border=True):
             cc1, cc2, cc3 = st.columns([3.2, 1.1, 0.9])
             with cc1:
-                st.warning("Confirm clearing all transactions, budgets, and savings goals from SQLite?")
+                st.markdown(
+                    f'<div class="sw-alert sw-alert-warning"><span>⚠️</span><span>Confirm clearing all transactions, budgets, and savings goals from SQLite?</span></div>',
+                    unsafe_allow_html=True,
+                )
             with cc2:
                 if st.button("Confirm Clear", key="confirm_clear_yes", type="primary", use_container_width=True):
                     with st.spinner("Clearing database..."):

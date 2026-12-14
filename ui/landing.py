@@ -421,7 +421,7 @@ def render_landing_page(db: SpendWiseDB) -> None:
                     <a href="#features" style="color:{c['text_secondary']}; text-decoration:none;">Features</a>
                     <a href="#how-it-works" style="color:{c['text_secondary']}; text-decoration:none;">About</a>
                     <a href="#faq" style="color:{c['text_secondary']}; text-decoration:none;">Privacy Policy (Local SQLite)</a>
-                    <a href="#faq" style="color:{c['text_secondary']}; text-decoration:none;">Contact (Academic Project)</a>
+                    <a href="https://www.linkedin.com/in/radheshyamsuthar/" style="color:{c['text_secondary']}; text-decoration:none;">Contact (Academic Project)</a>
                 </div>
             </div>
             <div style="margin-top:0.75rem; font-size:0.78rem;">

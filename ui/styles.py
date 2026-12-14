@@ -35,6 +35,59 @@ def show_flash_toast() -> None:
         st.toast(msg, icon=icon)
 
 
+def _dismiss_alert(alert_sig: str) -> None:
+    dismissed = set(st.session_state.get("dismissed_alerts", []))
+    dismissed.add(alert_sig)
+    st.session_state["dismissed_alerts"] = list(dismissed)
+
+
+def render_dismissible_alert(
+    alert_key: str,
+    message: str,
+    level: str = "info",
+) -> None:
+    """
+    Render a theme-aware notification banner with a trailing close (✕) button.
+    Re-appears automatically if the message content changes.
+    """
+    sig = f"{alert_key}::{message}"
+    dismissed = set(st.session_state.get("dismissed_alerts", []))
+    if sig in dismissed:
+        return
+
+    icon_map = {
+        "error": "🔴",
+        "warning": "⚠️",
+        "info": "ℹ️",
+        "success": "✅",
+    }
+    cls_map = {
+        "error": "sw-alert-error",
+        "warning": "sw-alert-warning",
+        "info": "sw-alert-info",
+        "success": "sw-alert-success",
+    }
+    icon = icon_map.get(level, "ℹ️")
+    cls_name = cls_map.get(level, "sw-alert-info")
+
+    with st.container(key=f"sw_alert_{alert_key}"):
+        col_msg, col_close = st.columns([15, 0.9], gap="small")
+        with col_msg:
+            st.markdown(
+                f'<div class="sw-alert {cls_name}"><span>{icon}</span><span>{html.escape(message)}</span></div>',
+                unsafe_allow_html=True,
+            )
+        with col_close:
+            st.button(
+                "✕",
+                key=f"close_alert_{alert_key}",
+                help="Dismiss notification",
+                use_container_width=True,
+                on_click=_dismiss_alert,
+                args=(sig,),
+            )
+
+
 def inject_custom_css(theme_mode: str | None = None) -> None:
     """Inject complete SaaS design tokens and responsive styles for Dark or Light mode."""
     mode = theme_mode or get_active_theme()
@@ -225,6 +278,65 @@ def inject_custom_css(theme_mode: str | None = None) -> None:
         div[data-testid="stMetricLabel"] *,
         div[data-testid="stMetricValue"] * {{
             color: {c['text_primary']} !important;
+        }}
+
+        /* Native Streamlit Alerts (st.error / st.warning / st.info / st.success) in Dark & Light Mode */
+        div[data-testid="stAlert"],
+        div[data-testid="stNotification"] {{
+            background-color: {c['bg_card']} !important;
+            border: 1px solid {c['border_strong']} !important;
+            border-radius: 10px !important;
+            color: {c['text_primary']} !important;
+        }}
+        div[data-testid="stAlert"] *,
+        div[data-testid="stNotification"] * {{
+            color: {c['text_primary']} !important;
+        }}
+
+        /* Custom High-Contrast Dismissible Notification Banners */
+        .sw-alert {{
+            border-radius: 10px;
+            padding: 0.7rem 1rem;
+            font-size: 0.88rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            line-height: 1.4;
+        }}
+        .sw-alert-error {{
+            background-color: {"rgba(220, 38, 38, 0.10)" if is_light else "rgba(248, 113, 113, 0.14)"};
+            border: 1px solid {"rgba(220, 38, 38, 0.38)" if is_light else "rgba(248, 113, 113, 0.42)"};
+            color: {c['text_primary']};
+        }}
+        .sw-alert-warning {{
+            background-color: {"rgba(217, 119, 6, 0.11)" if is_light else "rgba(245, 158, 11, 0.14)"};
+            border: 1px solid {"rgba(217, 119, 6, 0.40)" if is_light else "rgba(245, 158, 11, 0.42)"};
+            color: {c['text_primary']};
+        }}
+        .sw-alert-info {{
+            background-color: {"rgba(109, 93, 246, 0.09)" if is_light else "rgba(139, 124, 255, 0.14)"};
+            border: 1px solid {"rgba(109, 93, 246, 0.35)" if is_light else "rgba(139, 124, 255, 0.40)"};
+            color: {c['text_primary']};
+        }}
+        .sw-alert-success {{
+            background-color: {"rgba(22, 163, 74, 0.10)" if is_light else "rgba(34, 197, 94, 0.14)"};
+            border: 1px solid {"rgba(22, 163, 74, 0.38)" if is_light else "rgba(34, 197, 94, 0.40)"};
+            color: {c['text_primary']};
+        }}
+        div[class*="st-key-sw_alert_"] div[data-testid="stHorizontalBlock"] {{
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.4rem !important;
+        }}
+        div[class*="st-key-sw_alert_"] div[data-testid="stColumn"]:last-child {{
+            flex: 0 0 2.5rem !important;
+            min-width: 2.5rem !important;
+        }}
+        div[class*="st-key-sw_alert_"] div[data-testid="stColumn"]:first-child {{
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
         }}
 
         /* SaaS Cards, Headers, Badges & Landing Components */

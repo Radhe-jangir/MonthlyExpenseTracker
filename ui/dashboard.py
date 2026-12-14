@@ -26,6 +26,7 @@ from database import SpendWiseDB
 from ui.styles import (
     apply_plotly_theme,
     get_active_palette,
+    render_dismissible_alert,
     render_kpi_card,
     set_flash,
 )
@@ -175,6 +176,7 @@ def render_dashboard(
                 with st.spinner("Loading sample dataset..."):
                     counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = current_month_str()
+                st.session_state["dismissed_alerts"] = []
                 set_flash(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with act2:
@@ -199,7 +201,7 @@ def render_dashboard(
             render_kpi_card("Savings Rate", "0.0%", "No income recorded", c["accent_secondary"], "📈")
         return
 
-    # Functional Notification Area (only rendered when live alerts exist)
+    # Functional Notification Area (only rendered when live alerts exist, each with a close button)
     budget_util = calculate_budget_utilisation(all_txns, budgets_df, selected_month)
     goals_prog = calculate_goals_progress(goals_df)
     if not budget_util.empty:
@@ -207,15 +209,27 @@ def render_dashboard(
         warnings = budget_util[budget_util["status"] == "WARNING"]
         if not exceeded.empty:
             cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.0f}%)" for _, r in exceeded.iterrows())
-            st.error(f"Budget Exceeded (100%+): {cats}")
+            render_dismissible_alert(
+                f"dash_exceeded_{selected_month}",
+                f"Budget Exceeded (100%+): {cats}",
+                level="error",
+            )
         if not warnings.empty:
             cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.0f}%)" for _, r in warnings.iterrows())
-            st.warning(f"Approaching Budget Limit (80%+): {cats}")
+            render_dismissible_alert(
+                f"dash_warning_{selected_month}",
+                f"Approaching Budget Limit (80%+): {cats}",
+                level="warning",
+            )
     if not goals_prog.empty:
         overdue_goals = goals_prog[goals_prog["status"] == "Overdue"]
         if not overdue_goals.empty:
             g_names = ", ".join(overdue_goals["name"].tolist())
-            st.warning(f"Overdue Savings Goal(s): {g_names}")
+            render_dismissible_alert(
+                "dash_overdue_goals",
+                f"Overdue Savings Goal(s): {g_names}",
+                level="warning",
+            )
 
     # 4 Summary KPI Cards
     inc_sub = f"{kpis['income_count']} entry(s)"
@@ -261,7 +275,11 @@ def render_dashboard(
         st.button("Set Budget", key="qa_set_budget", use_container_width=True, on_click=_go_to_page, args=("Budgets",))
 
     if month_txns.empty:
-        st.info(f"No transactions recorded for {format_month_label(selected_month)}. Log an entry below or switch months.")
+        render_dismissible_alert(
+            f"dash_empty_month_{selected_month}",
+            f"No transactions recorded for {format_month_label(selected_month)}. Log an entry below or switch months.",
+            level="info",
+        )
 
     expand_quick = bool(st.session_state.get("dash_quick_open", False) or month_txns.empty)
     with st.expander("Quick Add Transaction", expanded=expand_quick):

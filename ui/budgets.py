@@ -14,6 +14,7 @@ from database import SpendWiseDB
 from ui.styles import (
     apply_plotly_theme,
     get_active_palette,
+    render_dismissible_alert,
     render_kpi_card,
     render_page_header,
     set_flash,
@@ -115,15 +116,23 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         )
         return
 
-    # Warning Banners
+    # Warning Banners (with close buttons)
     exceeded = util_df[util_df["status"] == "EXCEEDED"]
     warnings = util_df[util_df["status"] == "WARNING"]
     if not exceeded.empty:
         cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.1f}%)" for _, r in exceeded.iterrows())
-        st.error(f"Budget Exceeded (100%+): {cats}")
+        render_dismissible_alert(
+            f"bud_exceeded_{selected_month}",
+            f"Budget Exceeded (100%+): {cats}",
+            level="error",
+        )
     if not warnings.empty:
         cats = ", ".join(f"{r['category']} ({r['utilisation_pct']:.1f}%)" for _, r in warnings.iterrows())
-        st.warning(f"Approaching Budget Limit (80%+): {cats}")
+        render_dismissible_alert(
+            f"bud_warning_{selected_month}",
+            f"Approaching Budget Limit (80%+): {cats}",
+            level="warning",
+        )
 
     # KPI Summary Row
     total_budget = float(util_df["budget_amount"].sum())
@@ -256,4 +265,8 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         unbudgeted = cat_expenses[~cat_expenses["category"].isin(budgeted_set)]
         if not unbudgeted.empty:
             summary = ", ".join(f"{r['category']} ({format_inr(r['total_amount'])})" for _, r in unbudgeted.iterrows())
-            st.info(f"Unbudgeted expense categories in {selected_month}: {summary}")
+            render_dismissible_alert(
+                f"bud_unbudgeted_{selected_month}",
+                f"Unbudgeted expense categories in {selected_month}: {summary}",
+                level="info",
+            )

@@ -52,9 +52,16 @@ def test_streamlit_landing_themes_and_all_modules(tmp_path: Path, monkeypatch) -
     assert not at.exception
     assert any("₹1,250.00" in m.value for m in at.markdown)
 
-    # 4. Load Sample dataset from top bar & test Month Selector
+    # 4. Load Sample dataset from top bar & test Month Selector & dismissible alert close button
     [b for b in at.button if b.key == "top_load_sample"][0].click().run()
     assert not at.exception
+
+    close_btns = [b for b in at.button if (b.key or "").startswith("close_alert_")]
+    assert len(close_btns) >= 1
+    first_close_key = close_btns[0].key
+    close_btns[0].click().run()
+    assert not at.exception
+    assert not any(b.key == first_close_key for b in at.button)
 
     top_month_select = [s for s in at.selectbox if s.key == "top_month_select"][0]
     assert len(top_month_select.options) >= 3
