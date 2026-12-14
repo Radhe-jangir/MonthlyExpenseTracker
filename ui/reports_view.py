@@ -68,7 +68,8 @@ def render_reports(db: SpendWiseDB, selected_month: str) -> None:
 
     with col_pdf:
         st.subheader("PDF Statement")
-        pdf_bytes = generate_monthly_pdf_bytes(all_txns, budgets_df, selected_month)
+        with st.spinner("Preparing monthly PDF statement..."):
+            pdf_bytes = generate_monthly_pdf_bytes(all_txns, budgets_df, selected_month)
         st.download_button(
             label=f"Download {selected_month} Financial Report (PDF)",
             data=pdf_bytes,

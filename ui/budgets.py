@@ -13,7 +13,7 @@ import streamlit as st
 from analytics import calculate_budget_utilisation, calculate_expense_by_category
 from config import COLORS
 from database import SpendWiseDB
-from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header
+from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header, set_flash
 from utils import ValidationError, format_inr, format_month_label
 
 
@@ -74,8 +74,9 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
 
             if submitted:
                 try:
-                    db.upsert_budget(month=selected_month, category=b_category, amount=b_amount)
-                    st.success(f"Budget saved for **{b_category}** in {selected_month}: {format_inr(b_amount)}.")
+                    with st.spinner("Saving budget..."):
+                        db.upsert_budget(month=selected_month, category=b_category, amount=b_amount)
+                    set_flash(f"Budget saved for {b_category}: {format_inr(b_amount)}.")
                     st.rerun()
                 except ValidationError as exc:
                     st.error(str(exc))
@@ -85,9 +86,10 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         prev_budgets = db.get_budgets(month=prev_month)
         if not prev_budgets.empty:
             if st.button(f"Copy {len(prev_budgets)} Budget(s) from {format_month_label(prev_month)}", use_container_width=True):
-                for _, pb in prev_budgets.iterrows():
-                    db.upsert_budget(month=selected_month, category=str(pb["category"]), amount=float(pb["amount"]))
-                st.success(f"Copied budgets from {prev_month} into {selected_month}.")
+                with st.spinner("Copying budgets..."):
+                    for _, pb in prev_budgets.iterrows():
+                        db.upsert_budget(month=selected_month, category=str(pb["category"]), amount=float(pb["amount"]))
+                set_flash(f"Copied budgets from {prev_month} into {selected_month}.")
                 st.rerun()
 
     util_df = calculate_budget_utilisation(all_txns, budgets_df, selected_month)
@@ -214,7 +216,9 @@ def render_budgets(db: SpendWiseDB, selected_month: str) -> None:
         with col_del:
             st.markdown("<div style='height: 1.6rem;'></div>", unsafe_allow_html=True)
             if st.button("Remove", key=f"del_budget_{int(row['id'])}", use_container_width=True):
-                db.delete_budget(int(row["id"]))
+                with st.spinner("Removing budget..."):
+                    db.delete_budget(int(row["id"]))
+                set_flash(f"Removed budget for {row['category']}.", icon="🗑️")
                 st.rerun()
 
     # Unbudgeted Expenses Hint (if any category has spending without a budget)

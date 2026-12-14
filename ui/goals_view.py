@@ -11,7 +11,7 @@ import streamlit as st
 from analytics import calculate_goals_progress
 from config import COLORS
 from database import SpendWiseDB
-from ui.styles import render_page_header
+from ui.styles import render_page_header, set_flash
 from utils import ValidationError, format_inr
 
 
@@ -34,8 +34,9 @@ def render_savings_goals(db: SpendWiseDB) -> None:
             g_notes = st.text_input("Notes (Optional)", placeholder="Brief description of this goal")
             if st.form_submit_button("Add Savings Goal", type="primary", use_container_width=True):
                 try:
-                    db.add_savings_goal(g_name, g_target, g_current, g_deadline, g_notes)
-                    st.success(f"Savings goal '{g_name}' created.")
+                    with st.spinner("Creating savings goal..."):
+                        db.add_savings_goal(g_name, g_target, g_current, g_deadline, g_notes)
+                    set_flash(f"Savings goal '{g_name}' created.")
                     st.rerun()
                 except sqlite3.IntegrityError:
                     st.error("A savings goal with this name already exists.")
@@ -116,17 +117,21 @@ def render_savings_goals(db: SpendWiseDB) -> None:
 
                 if upd:
                     try:
-                        db.update_savings_goal(
-                            goal_id=int(row["id"]),
-                            name=str(row["name"]),
-                            target_amount=float(row["target_amount"]),
-                            current_amount=new_saved,
-                            deadline=str(row["deadline"]),
-                            notes=str(row["notes"]),
-                        )
+                        with st.spinner("Updating savings goal..."):
+                            db.update_savings_goal(
+                                goal_id=int(row["id"]),
+                                name=str(row["name"]),
+                                target_amount=float(row["target_amount"]),
+                                current_amount=new_saved,
+                                deadline=str(row["deadline"]),
+                                notes=str(row["notes"]),
+                            )
+                        set_flash(f"Updated '{row['name']}' saved amount.")
                         st.rerun()
                     except ValidationError as exc:
                         st.error(str(exc))
                 if rem:
-                    db.delete_savings_goal(int(row["id"]))
+                    with st.spinner("Deleting savings goal..."):
+                        db.delete_savings_goal(int(row["id"]))
+                    set_flash(f"Deleted savings goal '{row['name']}'.", icon="🗑️")
                     st.rerun()

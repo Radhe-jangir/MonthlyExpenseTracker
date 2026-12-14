@@ -13,7 +13,7 @@ from ui.budgets import render_budgets
 from ui.dashboard import render_dashboard
 from ui.goals_view import render_savings_goals
 from ui.reports_view import render_reports
-from ui.styles import inject_custom_css
+from ui.styles import inject_custom_css, set_flash, show_flash_toast
 from ui.transactions import render_transactions
 from utils import current_month_str, format_month_label
 
@@ -107,13 +107,17 @@ def render_navigation_and_controls(
             )
         with ctrl_load:
             if st.button("Load Sample", key="top_load_sample", use_container_width=True):
-                db.seed_sample_data(reference_date=date.today(), replace_existing=True)
+                with st.spinner("Loading sample dataset..."):
+                    counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = curr_month
+                set_flash(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with ctrl_clear:
             if st.button("Clear Data", key="top_clear_data", use_container_width=True):
-                db.clear_all_data()
+                with st.spinner("Clearing data..."):
+                    db.clear_all_data()
                 st.session_state["active_month"] = curr_month
+                set_flash("All records cleared.", icon="🗑️")
                 st.rerun()
 
     st.markdown("<hr style='margin: 0.3rem 0 0.85rem 0; border-color: #262626;'>", unsafe_allow_html=True)
@@ -138,6 +142,7 @@ def render_navigation_and_controls(
 
 def main() -> None:
     inject_custom_css()
+    show_flash_toast()
     db = SpendWiseDB()
 
     if "nav_page" not in st.session_state or st.session_state["nav_page"] not in NAV_PAGES:

@@ -9,7 +9,7 @@ import streamlit as st
 
 from config import PAYMENT_METHODS, TRANSACTION_TYPES
 from database import SpendWiseDB
-from ui.styles import render_page_header
+from ui.styles import render_page_header, set_flash
 from utils import ValidationError, format_inr
 
 
@@ -56,15 +56,16 @@ def render_transactions(db: SpendWiseDB, selected_month: str) -> None:
             submitted = st.form_submit_button("Save Transaction", type="primary", use_container_width=True)
             if submitted:
                 try:
-                    new_id = db.add_transaction(
-                        txn_date=txn_date,
-                        txn_type=txn_type,
-                        category=category,
-                        amount=amount,
-                        payment_method=payment_method,
-                        description=description,
-                    )
-                    st.success(f"Transaction #{new_id} saved ({txn_type.capitalize()}: {format_inr(amount)}).")
+                    with st.spinner("Saving transaction..."):
+                        new_id = db.add_transaction(
+                            txn_date=txn_date,
+                            txn_type=txn_type,
+                            category=category,
+                            amount=amount,
+                            payment_method=payment_method,
+                            description=description,
+                        )
+                    set_flash(f"Transaction #{new_id} saved ({txn_type.capitalize()}: {format_inr(amount)}).")
                     st.rerun()
                 except ValidationError as exc:
                     st.error(str(exc))
@@ -229,23 +230,26 @@ def render_transactions(db: SpendWiseDB, selected_month: str) -> None:
 
             if save_clicked:
                 try:
-                    db.update_transaction(
-                        txn_id=selected_id,
-                        txn_date=new_date,
-                        txn_type=edit_type,
-                        category=new_category,
-                        amount=new_amount,
-                        payment_method=new_method,
-                        description=new_desc,
-                    )
-                    st.success(f"Transaction #{selected_id} updated.")
+                    with st.spinner("Updating transaction..."):
+                        db.update_transaction(
+                            txn_id=selected_id,
+                            txn_date=new_date,
+                            txn_type=edit_type,
+                            category=new_category,
+                            amount=new_amount,
+                            payment_method=new_method,
+                            description=new_desc,
+                        )
+                    set_flash(f"Transaction #{selected_id} updated.")
                     st.rerun()
                 except ValidationError as exc:
                     st.error(str(exc))
 
             if delete_clicked:
-                if db.delete_transaction(selected_id):
-                    st.success(f"Transaction #{selected_id} deleted.")
+                with st.spinner("Deleting transaction..."):
+                    deleted = db.delete_transaction(selected_id)
+                if deleted:
+                    set_flash(f"Transaction #{selected_id} deleted.", icon="🗑️")
                     st.rerun()
                 else:
                     st.error("Could not delete transaction.")

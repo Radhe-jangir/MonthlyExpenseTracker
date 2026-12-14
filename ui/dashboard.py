@@ -20,7 +20,7 @@ from analytics import (
 )
 from config import CHART_PALETTE, COLORS, PAYMENT_METHODS, TRANSACTION_TYPES
 from database import SpendWiseDB
-from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header
+from ui.styles import apply_plotly_theme, render_kpi_card, render_page_header, set_flash
 from utils import ValidationError, current_month_str, format_inr, format_month_label
 
 
@@ -66,16 +66,17 @@ def _render_quick_add_form(db: SpendWiseDB, selected_month: str, key_prefix: str
 
         if st.form_submit_button("Save Transaction", type="primary", use_container_width=True):
             try:
-                new_id = db.add_transaction(
-                    txn_date=txn_date,
-                    txn_type=txn_type,
-                    category=category,
-                    amount=amount,
-                    payment_method=payment_method,
-                    description=description,
-                )
+                with st.spinner("Saving transaction..."):
+                    new_id = db.add_transaction(
+                        txn_date=txn_date,
+                        txn_type=txn_type,
+                        category=category,
+                        amount=amount,
+                        payment_method=payment_method,
+                        description=description,
+                    )
                 st.session_state["active_month"] = txn_date.strftime("%Y-%m")
-                st.success(f"Saved #{new_id} ({txn_type.capitalize()}: {format_inr(amount)}).")
+                set_flash(f"Saved #{new_id} ({txn_type.capitalize()}: {format_inr(amount)}).")
                 st.rerun()
             except ValidationError as exc:
                 st.error(str(exc))
@@ -108,9 +109,10 @@ def render_dashboard(db: SpendWiseDB, selected_month: str) -> None:
         act1, act2 = st.columns(2)
         with act1:
             if st.button("Load Sample Dataset", type="primary", use_container_width=True):
-                counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
+                with st.spinner("Loading sample dataset..."):
+                    counts = db.seed_sample_data(reference_date=date.today(), replace_existing=True)
                 st.session_state["active_month"] = current_month_str()
-                st.success(f"Loaded {counts['transactions']} sample transactions.")
+                set_flash(f"Loaded {counts['transactions']} sample transactions.")
                 st.rerun()
         with act2:
             st.button(

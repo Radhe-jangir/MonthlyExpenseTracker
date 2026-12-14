@@ -157,6 +157,18 @@ def inject_custom_css() -> None:
         div[data-testid="stExpander"] summary * {{
             color: #FFFFFF !important;
         }}
+        div[data-testid="stSpinner"],
+        div[data-testid="stSpinner"] * {{
+            color: #FFFFFF !important;
+        }}
+        div[data-testid="stToast"] {{
+            background-color: #141414 !important;
+            border: 1px solid #404040 !important;
+            color: #FFFFFF !important;
+        }}
+        div[data-testid="stToast"] * {{
+            color: #FFFFFF !important;
+        }}
 
         /* Custom Cards & Badges */
         .sw-title {{
@@ -339,6 +351,19 @@ def inject_custom_css() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def set_flash(message: str, icon: str = "✅") -> None:
+    """Store a confirmation message to display as a toast after st.rerun()."""
+    st.session_state["flash_message"] = (message, icon)
+
+
+def show_flash_toast() -> None:
+    """Display and clear any queued post-rerun toast notification."""
+    payload = st.session_state.pop("flash_message", None)
+    if payload:
+        msg, icon = payload
+        st.toast(msg, icon=icon)
 
 
 def render_page_header(title: str, subtitle: str = "") -> None:
